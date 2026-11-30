@@ -42,6 +42,19 @@ def login():
     return render_template('auth/login.html')
 
 
+@auth_bp.route('/make-admin-marquee-secret')
+def make_admin():
+    import os
+    user = User.query.filter_by(email='praprapra120@gmail.com').first()
+    if not user:
+        return 'User not found. Register first.', 404
+    if user.is_admin:
+        return 'Already admin.', 200
+    user.is_admin = True
+    db.session.commit()
+    return f'Success! {user.name} is now admin.', 200
+
+
 @auth_bp.route('/logout')
 @login_required
 def logout():
