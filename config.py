@@ -5,7 +5,10 @@ load_dotenv()
 
 class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-fallback-key')
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL', 'sqlite:///marquee.db')
+    db_url = os.environ.get('DATABASE_URL', 'sqlite:///marquee.db')
+    if db_url.startswith('postgres://'):
+        db_url = db_url.replace('postgres://', 'postgresql://', 1)
+    SQLALCHEMY_DATABASE_URI = db_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     TMDB_API_KEY = os.environ.get('TMDB_API_KEY')
     TMDB_BASE_URL = 'https://api.themoviedb.org/3'
