@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Book Tickets - Marquee{% endblock %}
+{% block content %}
+<h3 class="mb-4">Book Tickets</h3>
+<div class="card mb-4">
+    <div class="card-body">
+        <h5>{{ show.movie.title }}</h5>
+        <p>{{ show.theatre.name }} | {{ show.show_time.strftime('%d %b %Y, %I:%M %p') }}</p>
+        <p>Price per seat: <strong>₹{{ show.price }}</strong> | Available: <strong>{{ show.available_seats }}</strong></p>
+    </div>
+</div>
+
+<form method="POST" id="bookingForm">
+    <div class="mb-3">
+        <label class="form-label">Number of Seats</label>
+        <input type="number" name="seats" id="seatsInput" class="form-control" min="1" value="1" required>
+    </div>
+
+    <div id="waitlistSection" class="alert alert-warning d-none">
+        <p class="mb-2">Not enough seats available for your request. Would you like to join the waitlist?</p>
+        <p class="mb-0 small">We'll send you an email at <strong>{{ current_user.email }}</strong> when enough seats become available.</p>
+    </div>
+
+    <button type="submit" id="bookBtn" class="btn btn-primary">Confirm Booking</button>
+    <button type="submit" id="waitlistBtn" name="join_waitlist" value="1" class="btn btn-warning d-none">Join Waitlist</button>
+    <a href="{{ url_for('movies.detail', movie_id=show.movie_id) }}" class="btn btn-secondary ms-2">Cancel</a>
+</form>
+
+<script>
+    const available = {{ show.available_seats }};
+    const seatsInput = document.getElementById('seatsInput');
+    const waitlistSection = document.getElementById('waitlistSection');
+    const bookBtn = document.getElementById('bookBtn');
+    const waitlistBtn = document.getElementById('waitlistBtn');
+
+    seatsInput.addEventListener('input', function () {
+        const requested = parseInt(this.value) || 0;
+        if (requested > available) {
+            waitlistSection.classList.remove('d-none');
+            bookBtn.classList.add('d-none');
+            waitlistBtn.classList.remove('d-none');
+        } else {
+            waitlistSection.classList.add('d-none');
+            bookBtn.classList.remove('d-none');
+            waitlistBtn.classList.add('d-none');
+        }
+    });
+</script>
+{% endblock %}

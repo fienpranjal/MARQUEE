@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Cancel Booking - Marquee{% endblock %}
+{% block content %}
+<h3 class="mb-4">Cancel Booking</h3>
+<div class="card mb-4">
+    <div class="card-body">
+        <h5>{{ booking.show.movie.title }}</h5>
+        <p>{{ booking.show.theatre.name }} | {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}</p>
+        <p>Total Paid: <strong>₹{{ booking.total_amount }}</strong></p>
+        <p class="text-warning">Note: 80% refund if cancelled more than 2 hours before show. No refund otherwise.</p>
+    </div>
+</div>
+<form method="POST">
+    <div class="mb-3">
+        <label class="form-label">Reason (optional)</label>
+        <textarea name="reason" class="form-control" rows="3"></textarea>
+    </div>
+    <button type="submit" class="btn btn-danger">Confirm Cancellation</button>
+    <a href="{{ url_for('bookings.detail', booking_id=booking.id) }}" class="btn btn-secondary ms-2">Go Back</a>
+</form>
+{% endblock %}

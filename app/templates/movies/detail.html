@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}{{ movie.title }} — Marquee{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-3">
+        {% if movie.poster_path %}
+        <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" class="img-fluid rounded" style="border:1px solid var(--border)" alt="{{ movie.title }}">
+        {% else %}
+        <div style="aspect-ratio:2/3;background:var(--surface2);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:3rem;">🎬</div>
+        {% endif %}
+    </div>
+    <div class="col-md-9">
+        <h2 class="fw-bold mb-1">{{ movie.title }}</h2>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            {% if movie.rating %}<span class="rating-badge">⭐ {{ "%.1f"|format(movie.rating) }}</span>{% endif %}
+            {% if movie.duration_minutes %}<span class="badge" style="background:var(--surface2);color:var(--text-muted)">{{ movie.duration_minutes }} min</span>{% endif %}
+            {% if movie.language %}<span class="badge" style="background:var(--surface2);color:var(--text-muted)">{{ movie.language | upper }}</span>{% endif %}
+            {% if movie.release_date %}<span class="badge" style="background:var(--surface2);color:var(--text-muted)">{{ movie.release_date }}</span>{% endif %}
+        </div>
+        {% if movie.overview %}
+        <p style="color:var(--text-muted);line-height:1.7;max-width:600px">{{ movie.overview }}</p>
+        {% endif %}
+
+        <div class="section-title mt-4">Available Shows</div>
+        {% for show in movie.shows if show.is_active %}
+        <div class="show-row">
+            <div>
+                <div class="fw-500">{{ show.theatre.name }}</div>
+                <div style="color:var(--text-muted);font-size:0.85rem">{{ show.show_time.strftime('%d %b %Y · %I:%M %p') }}</div>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span style="color:var(--text-muted);font-size:0.85rem">{{ show.available_seats }} seats left</span>
+                <span class="fw-600">₹{{ show.price }}</span>
+                <a href="{{ url_for('bookings.new', show_id=show.id) }}" class="btn btn-primary btn-sm px-3">Book</a>
+            </div>
+        </div>
+        {% else %}
+        <div class="card text-center py-4">
+            <p class="text-muted mb-0">No shows scheduled yet.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

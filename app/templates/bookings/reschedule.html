@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Reschedule Booking - Marquee{% endblock %}
+{% block content %}
+<h3 class="mb-4">Reschedule Booking</h3>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5>{{ booking.show.movie.title }}</h5>
+        <p class="mb-1">Current Show: <strong>{{ booking.show.theatre.name }} — {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}</strong></p>
+        <p class="mb-1">Seats: <strong>{{ booking.seats_booked }}</strong></p>
+        <p class="mb-0 text-warning">Rescheduling Fee: <strong>₹{{ reschedule_fee }}</strong> (₹20 × {{ booking.seats_booked }} seat(s))</p>
+    </div>
+</div>
+
+{% if available_shows %}
+<form method="POST">
+    <div class="mb-3">
+        <label class="form-label">Select New Show</label>
+        <div class="list-group">
+            {% for show in available_shows %}
+            <label class="list-group-item list-group-item-action">
+                <input type="radio" name="new_show_id" value="{{ show.id }}" class="me-2" required>
+                <strong>{{ show.theatre.name }}</strong> —
+                {{ show.show_time.strftime('%d %b %Y, %I:%M %p') }}
+                <span class="text-muted ms-2">₹{{ show.price }} per seat</span>
+                <span class="badge bg-secondary ms-2">{{ show.available_seats }} seats left</span>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+    <p class="text-muted small">New total will be current amount + ₹{{ reschedule_fee }} rescheduling fee.</p>
+    <button type="submit" class="btn btn-warning">Confirm Reschedule</button>
+    <a href="{{ url_for('bookings.detail', booking_id=booking.id) }}" class="btn btn-secondary ms-2">Cancel</a>
+</form>
+{% else %}
+<div class="alert alert-warning">
+    No other shows available for <strong>{{ booking.show.movie.title }}</strong> with enough seats. Please check back later.
+</div>
+<a href="{{ url_for('bookings.detail', booking_id=booking.id) }}" class="btn btn-secondary">Go Back</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Add Show - Marquee{% endblock %}
+{% block content %}
+<h3 class="mb-4">Add Show</h3>
+<form method="POST">
+    <div class="mb-3">
+        <label class="form-label">Movie</label>
+        <select name="movie_id" class="form-select" required>
+            {% for movie in movies %}
+            <option value="{{ movie.id }}">{{ movie.title }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Theatre</label>
+        <select name="theatre_id" class="form-select" required>
+            {% for theatre in theatres %}
+            <option value="{{ theatre.id }}">{{ theatre.name }} — {{ theatre.city }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Show Time</label>
+        <input type="datetime-local" name="show_time" class="form-control" required>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Price (₹)</label>
+        <input type="number" name="price" class="form-control" step="0.01" required>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Available Seats</label>
+        <input type="number" name="available_seats" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Add Show</button>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary ms-2">Cancel</a>
+</form>
+{% endblock %}

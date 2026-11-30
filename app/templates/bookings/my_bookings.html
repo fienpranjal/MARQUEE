@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}My Bookings — Marquee{% endblock %}
+{% block content %}
+<div class="section-title">My Bookings</div>
+{% for booking in bookings %}
+<div class="booking-card">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <h6 class="fw-600 mb-1">{{ booking.show.movie.title }}</h6>
+            <div style="color:var(--text-muted);font-size:0.85rem">
+                {{ booking.show.theatre.name }} &nbsp;·&nbsp; {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}
+            </div>
+            <div style="font-size:0.85rem;margin-top:4px">
+                {{ booking.seats_booked }} seat(s) &nbsp;·&nbsp; <strong>₹{{ booking.total_amount }}</strong>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'danger' }}">
+                {{ booking.status | capitalize }}
+            </span>
+            <a href="{{ url_for('bookings.detail', booking_id=booking.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card text-center py-5">
+    <p style="font-size:2rem">🎟️</p>
+    <p class="text-muted mb-3">No bookings yet.</p>
+    <a href="{{ url_for('movies.index') }}" class="btn btn-primary px-4">Browse Movies</a>
+</div>
+{% endfor %}
+{% endblock %}

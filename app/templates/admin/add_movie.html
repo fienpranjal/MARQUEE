@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Add Movie - Marquee{% endblock %}
+{% block content %}
+<h3 class="mb-4">Add Movie</h3>
+
+<ul class="nav nav-tabs mb-4" id="addMovieTabs">
+    <li class="nav-item">
+        <a class="nav-link active" data-bs-toggle="tab" href="#manual">Add Manually</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-bs-toggle="tab" href="#tmdb">Fetch from TMDB</a>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade show active" id="manual">
+        <form method="POST">
+            <input type="hidden" name="mode" value="manual">
+            <div class="mb-3">
+                <label class="form-label">Title</label>
+                <input type="text" name="title" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Overview</label>
+                <textarea name="overview" class="form-control" rows="3"></textarea>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Genre</label>
+                    <input type="text" name="genre" class="form-control" placeholder="Action, Drama...">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Language</label>
+                    <input type="text" name="language" class="form-control" placeholder="en, hi, ta...">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Release Date</label>
+                    <input type="date" name="release_date" class="form-control">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Rating (0-10)</label>
+                    <input type="number" name="rating" class="form-control" step="0.1" min="0" max="10">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Duration (minutes)</label>
+                    <input type="number" name="duration_minutes" class="form-control">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Movie</button>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary ms-2">Cancel</a>
+        </form>
+    </div>
+
+    <div class="tab-pane fade" id="tmdb">
+        <form method="POST">
+            <input type="hidden" name="mode" value="tmdb">
+            <div class="mb-3">
+                <label class="form-label">TMDB Movie ID</label>
+                <input type="number" name="tmdb_id" class="form-control" required>
+                <div class="form-text">Find the ID from <a href="https://www.themoviedb.org" target="_blank">themoviedb.org</a> — it's the number in the movie URL.</div>
+            </div>
+            <button type="submit" class="btn btn-primary">Fetch & Add</button>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary ms-2">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

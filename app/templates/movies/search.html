@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Search - Marquee{% endblock %}
+{% block content %}
+<h2 class="mb-4">Search Results for "{{ query }}"</h2>
+<div class="row row-cols-1 row-cols-md-4 g-4">
+    {% for movie in results %}
+    <div class="col">
+        <div class="card h-100">
+            {% if movie.poster_path %}
+            <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" class="card-img-top" alt="{{ movie.title }}">
+            {% endif %}
+            <div class="card-body">
+                <h5 class="card-title">{{ movie.title }}</h5>
+                <p class="card-text text-muted small">{{ movie.release_date }}</p>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <p class="text-muted">No results found.</p>
+    {% endfor %}
+</div>
+{% endblock %}

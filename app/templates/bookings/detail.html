@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Booking #{{ booking.id }} — Marquee{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="section-title">Booking Details</div>
+        <div class="card">
+            <div class="card-body">
+                <h5 class="fw-bold mb-1">{{ booking.show.movie.title }}</h5>
+                <p style="color:var(--text-muted);font-size:0.88rem" class="mb-3">
+                    {{ booking.show.theatre.name }} &nbsp;·&nbsp; {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}
+                </p>
+                <div class="d-flex gap-4 mb-3">
+                    <div>
+                        <div style="color:var(--text-muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:.5px">Seats</div>
+                        <div class="fw-600">{{ booking.seats_booked }}</div>
+                    </div>
+                    <div>
+                        <div style="color:var(--text-muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:.5px">Total</div>
+                        <div class="fw-600">₹{{ booking.total_amount }}</div>
+                    </div>
+                    <div>
+                        <div style="color:var(--text-muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:.5px">Status</div>
+                        <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'danger' }}">
+                            {{ booking.status | capitalize }}
+                        </span>
+                    </div>
+                </div>
+                {% if booking.status == 'confirmed' %}
+                <div class="d-flex gap-2 mt-3 pt-3" style="border-top:1px solid var(--border)">
+                    <a href="{{ url_for('bookings.reschedule', booking_id=booking.id) }}" class="btn btn-warning btn-sm">Reschedule</a>
+                    <a href="{{ url_for('cancellations.new', booking_id=booking.id) }}" class="btn btn-outline-danger btn-sm">Cancel Booking</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <a href="{{ url_for('bookings.my_bookings') }}" class="btn btn-secondary mt-3">← My Bookings</a>
+    </div>
+</div>
+{% endblock %}

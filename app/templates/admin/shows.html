@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Manage Shows - Marquee{% endblock %}
+{% block content %}
+<h3 class="mb-4">All Shows</h3>
+<table class="table table-hover">
+    <thead class="table-dark">
+        <tr>
+            <th>Movie</th>
+            <th>Theatre</th>
+            <th>Show Time</th>
+            <th>Price</th>
+            <th>Available Seats</th>
+            <th>Booked</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for show in shows %}
+        <tr>
+            <td>{{ show.movie.title }}</td>
+            <td>{{ show.theatre.name }}</td>
+            <td>{{ show.show_time.strftime('%d %b %Y, %I:%M %p') }}</td>
+            <td>₹{{ show.price }}</td>
+            <td>{{ show.available_seats }}</td>
+            <td>{{ show.theatre.total_seats - show.available_seats }}</td>
+            <td>
+                {% if (show.theatre.total_seats - show.available_seats) > 0 %}
+                    <a href="{{ url_for('admin.reschedule_show', show_id=show.id) }}" class="btn btn-sm btn-warning">Reschedule</a>
+                {% else %}
+                    <span class="text-muted small">No bookings</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-muted">No shows added yet.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+<a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">Back</a>
+{% endblock %}

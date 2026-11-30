@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Reschedule Show - Marquee{% endblock %}
+{% block content %}
+<h3 class="mb-4">Reschedule Show</h3>
+<div class="card mb-4">
+    <div class="card-body">
+        <h5>{{ show.movie.title }}</h5>
+        <p class="mb-1">Theatre: <strong>{{ show.theatre.name }}</strong></p>
+        <p class="mb-1">Current Time: <strong>{{ show.show_time.strftime('%d %b %Y, %I:%M %p') }}</strong></p>
+        <p class="mb-0">Booked Seats: <strong>{{ show.theatre.total_seats - show.available_seats }}</strong></p>
+    </div>
+</div>
+<form method="POST">
+    <div class="mb-3">
+        <label class="form-label">New Show Time</label>
+        <input type="datetime-local" name="show_time" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-warning">Confirm Reschedule</button>
+    <a href="{{ url_for('admin.shows') }}" class="btn btn-secondary ms-2">Cancel</a>
+</form>
+{% endblock %}
