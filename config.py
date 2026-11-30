@@ -7,9 +7,9 @@ load_dotenv()
 def get_db_url():
     url = os.environ.get('DATABASE_URL', 'sqlite:///marquee.db')
     if url.startswith('postgres://'):
-        url = url.replace('postgres://', 'postgresql+psycopg2://', 1)
+        url = url.replace('postgres://', 'postgresql+pg8000://', 1)
     elif url.startswith('postgresql://'):
-        url = url.replace('postgresql://', 'postgresql+psycopg2://', 1)
+        url = url.replace('postgresql://', 'postgresql+pg8000://', 1)
     return url
 
 
