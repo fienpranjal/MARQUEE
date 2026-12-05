@@ -34,5 +34,20 @@ def create_app(config_class=Config):
 
     with app.app_context():
         db.create_all()
+        _safe_add_columns(db)
 
     return app
+
+
+def _safe_add_columns(db):
+    """Add new columns to existing tables without migrations — safe to run repeatedly."""
+    with db.engine.connect() as conn:
+        from sqlalchemy import text, inspect
+        inspector = inspect(db.engine)
+        existing = {c['name'] for c in inspector.get_columns('bookings')}
+        if 'booking_ref' not in existing:
+            conn.execute(text('ALTER TABLE bookings ADD COLUMN booking_ref VARCHAR(20)'))
+            conn.commit()
+        if 'qr_code' not in existing:
+            conn.execute(text('ALTER TABLE bookings ADD COLUMN qr_code TEXT'))
+            conn.commit()
