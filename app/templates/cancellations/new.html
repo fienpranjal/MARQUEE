@@ -6,7 +6,7 @@
     <div class="card-body">
         <h5>{{ booking.show.movie.title }}</h5>
         <p>{{ booking.show.theatre.name }} | {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}</p>
-        <p>Total Paid: <strong>₹{{ booking.total_amount }}</strong></p>
+        <p>Booking total: <strong>₹{{ booking.total_amount }}</strong></p>
         <p class="text-warning">Note: 80% refund if cancelled more than 2 hours before show. No refund otherwise.</p>
     </div>
 </div>

@@ -2,6 +2,13 @@
 {% block title %}Select Seats — {{ show.movie.title }}{% endblock %}
 
 {% block content %}
+<div class="booking-progress" aria-label="Booking progress">
+    <div class="booking-progress-step is-current"><span>1</span><strong>Choose seats</strong></div>
+    <div class="booking-progress-line"></div>
+    <div class="booking-progress-step"><span>2</span><strong>Review &amp; pay</strong></div>
+    <div class="booking-progress-line"></div>
+    <div class="booking-progress-step"><span>3</span><strong>Get your ticket</strong></div>
+</div>
 <!-- Top Info Bar -->
 <div class="seatpage-header">
     <div class="container">
@@ -47,7 +54,7 @@
                     <div class="seat s-booked" title="{{ seat.label() }}"></div>
                     {% else %}
                     <label class="seat s-available" title="{{ seat.label() }}" id="seat-{{ seat.id }}">
-                        <input type="checkbox" name="seat_ids" value="{{ seat.id }}" style="display:none" onchange="updateSelection(this)">
+                        <input class="seat-input" type="checkbox" name="seat_ids" value="{{ seat.id }}" aria-label="Seat {{ seat.label() }}" onchange="updateSelection(this)">
                     </label>
                     {% endif %}
                     {% endfor %}
@@ -63,14 +70,15 @@
             <div class="legend-item"><div class="legend-box s-selected-demo"></div><span>Selected</span></div>
             <div class="legend-item"><div class="legend-box s-booked-demo"></div><span>Sold Out</span></div>
         </div>
+        <p id="seatSelectionNote" class="seat-selection-note" role="status" aria-live="polite"></p>
 
         {% else %}
         <div class="alert alert-warning text-center mt-4">No seats found. Please contact admin.</div>
         {% endif %}
 
         <!-- Waitlist -->
-        <div id="waitlistSection" class="alert alert-warning text-center mt-3 d-none">
-            All seats are sold out.
+        <div id="waitlistSection" class="alert alert-warning text-center mt-3 {{ '' if show.available_seats == 0 else 'd-none' }}">
+            This show is sold out. Join the waitlist and we’ll notify you if seats open up.
             <input type="hidden" name="seats_needed" id="seatsNeeded" value="1">
             <button type="submit" name="join_waitlist" value="1" class="btn btn-warning btn-sm ms-2">Join Waitlist</button>
         </div>
@@ -89,7 +97,7 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="sticky-total" id="stickyTotal"></div>
                 <button type="submit" id="bookBtn" class="sticky-pay-btn" disabled>
-                    Pay Now
+                    Review booking
                 </button>
             </div>
         </div>
@@ -147,6 +155,36 @@
 .seatpage-body {
     padding: 32px 0 120px;
 }
+
+.booking-progress {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 22px 16px 8px;
+}
+
+.booking-progress-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.booking-progress-step span {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+}
+
+.booking-progress-step.is-current { color: var(--gold); }
+.booking-progress-step.is-current span { border-color: var(--gold); color: var(--gold); }
+.booking-progress-line { width: 48px; height: 1px; background: var(--border); }
 
 /* ── Screen ── */
 .screen-wrap {
@@ -225,6 +263,15 @@
     position: relative;
 }
 
+.seat-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.seat:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
+
 /* seat back bump */
 .seat::before {
     content: '';
@@ -273,6 +320,8 @@
     padding-top: 24px;
     border-top: 1px solid var(--border);
 }
+
+.seat-selection-note { min-height: 1.2em; margin: 12px 0 0; color: #fca5a5; text-align: center; font-size: 0.82rem; }
 
 .legend-item {
     display: flex;
@@ -357,6 +406,9 @@
 }
 
 @media (max-width: 576px) {
+    .booking-progress { gap: 6px; justify-content: space-between; }
+    .booking-progress-step { gap: 5px; font-size: 0.68rem; }
+    .booking-progress-line { width: 14px; }
     .seat { width: 24px; height: 22px; }
     .aisle { width: 12px; }
     .seat-legend { gap: 16px; }
@@ -365,18 +417,27 @@
 
 <script>
     const price = {{ show.price }};
+    const maxSeats = 8;
     let selectedIds = [];
     let selectedLabels = [];
 
     function updateSelection(checkbox) {
         const label = checkbox.closest('label');
         const seatLabel = label.title;
+        const selectionNote = document.getElementById('seatSelectionNote');
 
         if (checkbox.checked) {
+            if (selectedIds.length >= maxSeats) {
+                checkbox.checked = false;
+                selectionNote.textContent = 'You can book up to ' + maxSeats + ' seats in one booking.';
+                return;
+            }
+            selectionNote.textContent = '';
             label.classList.add('s-selected');
             selectedIds.push(checkbox.value);
             selectedLabels.push(seatLabel);
         } else {
+            selectionNote.textContent = '';
             label.classList.remove('s-selected');
             selectedIds = selectedIds.filter(id => id !== checkbox.value);
             selectedLabels = selectedLabels.filter(l => l !== seatLabel);

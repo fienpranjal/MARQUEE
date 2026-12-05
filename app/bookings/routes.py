@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
+from app.extensions import db
 from app.services.booking_service import create_booking, reschedule_booking, confirm_payment
 from app.services.waitlist_service import add_to_waitlist
 
@@ -22,14 +23,22 @@ def new(show_id):
     if request.method == 'POST':
         seat_ids = request.form.getlist('seat_ids')
         if request.form.get('join_waitlist'):
-            seats_needed = int(request.form.get('seats_needed', 1))
+            try:
+                seats_needed = int(request.form.get('seats_needed', 1))
+            except ValueError:
+                seats_needed = 1
+            seats_needed = max(1, min(seats_needed, 8))
             add_to_waitlist(current_user.id, show_id, seats_needed)
             flash(f'You\'re on the waitlist. We\'ll email you when seats become available.', 'info')
             return redirect(url_for('movies.detail', movie_id=show.movie_id))
         if not seat_ids:
             flash('Please select at least one seat.', 'danger')
             return redirect(url_for('bookings.new', show_id=show_id))
-        seat_ids = [int(i) for i in seat_ids]
+        try:
+            seat_ids = [int(i) for i in seat_ids]
+        except ValueError:
+            flash('Invalid seat selection.', 'danger')
+            return redirect(url_for('bookings.new', show_id=show_id))
         booking, error = create_booking(current_user.id, show_id, seat_ids)
         if error:
             flash(error, 'danger')
@@ -45,15 +54,19 @@ def payment(booking_id):
     booking = Booking.query.get_or_404(booking_id)
     if booking.user_id != current_user.id:
         return redirect(url_for('main.home'))
+    if booking.status != 'pending' or not booking.payment or booking.payment.status != 'pending':
+        return redirect(url_for('bookings.detail', booking_id=booking_id))
     if request.method == 'POST':
         action = request.form.get('action')
         if action == 'pay':
-            confirm_payment(booking_id)
-            flash('Payment successful! Booking confirmed.', 'success')
+            confirmed_booking = confirm_payment(booking_id)
+            if not confirmed_booking:
+                flash('This booking is no longer awaiting payment.', 'warning')
+                return redirect(url_for('bookings.detail', booking_id=booking_id))
+            flash('Demo payment confirmed. Your booking is confirmed.', 'success')
             return redirect(url_for('bookings.detail', booking_id=booking_id))
         else:
             # User cancelled payment — restore seats
-            from app.extensions import db
             booking.status = 'cancelled'
             booking.payment.status = 'failed'
             booking.show.available_seats += booking.seats_booked

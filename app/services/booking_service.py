@@ -53,7 +53,7 @@ def _send_ticket_email(booking):
                 <td style="padding:10px 0;border-bottom:1px solid #1e2a3a;font-weight:700;text-align:right">{booking.seats_booked}</td>
               </tr>
               <tr>
-                <td style="padding:10px 0;color:#9a9080;font-size:0.82rem;text-transform:uppercase;letter-spacing:1px">Amount Paid</td>
+                <td style="padding:10px 0;color:#9a9080;font-size:0.82rem;text-transform:uppercase;letter-spacing:1px">Booking Total</td>
                 <td style="padding:10px 0;font-weight:700;text-align:right;color:#c9a84c;font-size:1.1rem">&#8377;{int(booking.total_amount)}</td>
               </tr>
             </table>
@@ -86,6 +86,10 @@ def create_booking(user_id, show_id, seat_ids):
     show = Show.query.get(show_id)
     if not show or not show.is_active:
         return None, 'Show not available.'
+    if not seat_ids or len(seat_ids) > 8:
+        return None, 'Please select between 1 and 8 seats.'
+    if len(set(seat_ids)) != len(seat_ids):
+        return None, 'Invalid seat selection.'
 
     seats = Seat.query.filter(Seat.id.in_(seat_ids), Seat.show_id == show_id).all()
     if len(seats) != len(seat_ids):
@@ -94,7 +98,13 @@ def create_booking(user_id, show_id, seat_ids):
         return None, 'One or more selected seats are already booked.'
 
     total = int(show.price * len(seats))
-    booking = Booking(user_id=user_id, show_id=show_id, seats_booked=len(seats), total_amount=total)
+    booking = Booking(
+        user_id=user_id,
+        show_id=show_id,
+        seats_booked=len(seats),
+        total_amount=total,
+        status='pending'
+    )
     db.session.add(booking)
     db.session.flush()
 
@@ -112,9 +122,10 @@ def create_booking(user_id, show_id, seat_ids):
 
 def confirm_payment(booking_id):
     booking = Booking.query.get(booking_id)
-    if not booking:
+    if not booking or booking.status != 'pending' or not booking.payment:
         return None
     booking.payment.status = 'completed'
+    booking.status = 'confirmed'
     # Generate unique ref and QR
     ref = 'MQ' + uuid.uuid4().hex[:8].upper()
     booking.booking_ref = ref

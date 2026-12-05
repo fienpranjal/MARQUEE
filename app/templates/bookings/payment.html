@@ -1,78 +1,68 @@
 {% extends 'base.html' %}
-{% block title %}Payment — Marquee{% endblock %}
+{% block title %}Review booking — Marquee{% endblock %}
 {% block content %}
-<div style="max-width:460px;margin:48px auto">
-    <div class="section-label">Secure Checkout</div>
-    <h2 style="font-weight:800;letter-spacing:-0.5px;margin-bottom:24px">Complete Payment</h2>
+<div class="booking-progress checkout-progress" aria-label="Booking progress">
+    <div class="booking-progress-step is-complete"><span>✓</span><strong>Choose seats</strong></div>
+    <div class="booking-progress-line is-complete"></div>
+    <div class="booking-progress-step is-current"><span>2</span><strong>Review &amp; pay</strong></div>
+    <div class="booking-progress-line"></div>
+    <div class="booking-progress-step"><span>3</span><strong>Get your ticket</strong></div>
+</div>
 
-    <!-- Order Summary -->
-    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:20px">
-        <div style="padding:20px 24px;border-bottom:1px solid var(--border);background:var(--surface2)">
-            <div style="font-size:0.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Order Summary</div>
-            <div style="font-weight:700;font-size:1.05rem">{{ booking.show.movie.title }}</div>
-            <div style="color:var(--muted);font-size:0.83rem;margin-top:2px">
-                {{ booking.show.theatre.name }} &nbsp;·&nbsp; {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}
+<div class="checkout-wrap">
+    <div class="section-label">Final step</div>
+    <h1 class="checkout-title">Review your booking</h1>
+    <p class="checkout-intro">Check your show and seat details before confirming.</p>
+
+    <section class="checkout-card" aria-label="Booking summary">
+        <div class="checkout-movie">
+            {% if booking.show.movie.poster_path %}
+            <img src="https://image.tmdb.org/t/p/w185{{ booking.show.movie.poster_path }}" alt="{{ booking.show.movie.title }} poster">
+            {% else %}
+            <div class="checkout-poster-placeholder" aria-hidden="true">🎬</div>
+            {% endif %}
+            <div>
+                <div class="section-label">Movie</div>
+                <h2>{{ booking.show.movie.title }}</h2>
+                <p>{{ booking.show.theatre.name }}</p>
+                <p>{{ booking.show.show_time.strftime('%A, %d %b %Y · %I:%M %p') }}</p>
             </div>
         </div>
-        <div class="d-flex" style="border-bottom:1px solid var(--border)">
-            <div style="flex:1;padding:16px 20px;border-right:1px solid var(--border)">
-                <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Seats</div>
-                <div style="font-weight:700;font-size:1.1rem;margin-top:2px">{{ booking.seats_booked }}</div>
-            </div>
-            <div style="flex:1;padding:16px 20px">
-                <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Amount</div>
-                <div style="font-weight:700;font-size:1.1rem;color:var(--gold);margin-top:2px">₹{{ booking.total_amount }}</div>
-            </div>
-        </div>
 
-        <!-- Fake card form -->
-        <div style="padding:20px 24px">
-            <div style="font-size:0.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:14px">Card Details</div>
-            <div class="form-group">
-                <label class="form-label">Card Number</label>
-                <input type="text" class="form-control" value="4242 4242 4242 4242" readonly style="letter-spacing:2px;font-family:monospace">
-            </div>
-            <div class="d-flex gap-3">
-                <div class="form-group flex-fill">
-                    <label class="form-label">Expiry</label>
-                    <input type="text" class="form-control" value="12/28" readonly>
-                </div>
-                <div class="form-group flex-fill">
-                    <label class="form-label">CVV</label>
-                    <input type="text" class="form-control" value="•••" readonly>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">Cardholder Name</label>
-                <input type="text" class="form-control" value="{{ current_user.name }}" readonly>
-            </div>
+        <div class="checkout-details">
+            <div><span>Seats</span><strong>{{ booking.seat_labels() | join(', ') }}</strong></div>
+            <div><span>Tickets</span><strong>{{ booking.seats_booked }}</strong></div>
+            <div><span>Price per seat</span><strong>₹{{ (booking.total_amount / booking.seats_booked) | int }}</strong></div>
+            <div class="checkout-total"><span>Total payable</span><strong>₹{{ booking.total_amount | int }}</strong></div>
+        </div>
+    </section>
+
+    <div class="demo-payment-note">
+        <span aria-hidden="true">ⓘ</span>
+        <div>
+            <strong>Demo checkout — no real payment will be taken</strong>
+            <p>This prototype does not collect card details or connect to a payment gateway. Confirming below simulates a successful payment and creates your ticket.</p>
         </div>
     </div>
 
-    <p style="text-align:center;color:var(--muted);font-size:0.75rem;margin-bottom:16px">
-        🔒 256-bit SSL encrypted · Demo payment only
-    </p>
-
     <form method="POST" id="payForm">
-        <input type="hidden" name="action" id="actionInput" value="pay">
-        <button type="button" class="btn-gold w-100 justify-content-center mb-3" style="border-radius:10px;font-size:1rem" id="payBtn">
-            Pay ₹{{ booking.total_amount }} →
-        </button>
-        <button type="submit" class="btn-ghost w-100 justify-content-center" style="border-radius:10px">
-            Cancel
+        <input type="hidden" name="action" value="pay">
+        <button type="submit" class="btn-gold checkout-confirm" id="payBtn">
+            Simulate payment · ₹{{ booking.total_amount | int }} <span aria-hidden="true">→</span>
         </button>
     </form>
+    <form method="POST" class="checkout-cancel-form">
+        <input type="hidden" name="action" value="cancel">
+        <button type="submit" class="btn-ghost checkout-cancel">Cancel and release seats</button>
+    </form>
+    <p class="checkout-footnote">Seats are held for this pending checkout. Cancelling releases them back to the show.</p>
 </div>
 
 <script>
-    document.getElementById('payBtn').addEventListener('click', function(e) {
-        document.getElementById('actionInput').value = 'pay';
-        setTimeout(() => {
-            this.textContent = 'Processing...';
-            this.disabled = true;
-            document.getElementById('payForm').submit();
-        }, 1500);
-        e.preventDefault();
+    document.getElementById('payForm').addEventListener('submit', function() {
+        const button = document.getElementById('payBtn');
+        button.textContent = 'Confirming demo booking…';
+        button.disabled = true;
     });
 </script>
 {% endblock %}

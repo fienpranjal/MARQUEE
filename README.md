@@ -5,7 +5,11 @@ A full-stack movie ticket booking web app built with Flask.
 ## Features
 
 - Browse and search movies
+- Filter the catalogue by genre, title, or rating
 - View shows by theatre
+- Select up to 8 seats per booking
+- Review a booking and simulate checkout (no payment gateway or card collection)
+- View and print confirmed QR-code tickets
 - Book, reschedule, and cancel tickets
 - Waitlist with email notification on seat availability
 - Admin panel to manage movies, theatres, and shows
@@ -17,7 +21,7 @@ A full-stack movie ticket booking web app built with Flask.
 - **Backend** — Flask, SQLAlchemy, Flask-Migrate, Flask-Login
 - **Database** — SQLite (dev)
 - **Email** — Flask-Mail (Gmail SMTP)
-- **Payments** — Stripe (integrated)
+- **Payments** — Demo-only simulated confirmation; no real payment gateway is connected
 - **UI** — Bootstrap 5, custom dark theme
 
 ## Setup

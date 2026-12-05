@@ -33,6 +33,13 @@
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">Login</a></li>
                     <li class="nav-item"><a class="nav-pill nav-link" href="{{ url_for('auth.register') }}">Get Started</a></li>
                 {% endif %}
+                <li class="nav-item">
+                    <form action="{{ url_for('movies.search') }}" method="GET" class="nav-search">
+                        <label class="visually-hidden" for="navMovieSearch">Search movies</label>
+                        <input id="navMovieSearch" type="search" name="q" placeholder="Find a movie" aria-label="Search movies">
+                        <button type="submit" aria-label="Submit movie search">⌕</button>
+                    </form>
+                </li>
             </ul>
         </div>
     </div>
@@ -58,7 +65,7 @@
 
 <footer>
     <div class="container">
-        <strong>MARQUEE</strong> &nbsp;·&nbsp; Book smarter, watch better &nbsp;·&nbsp; © {{ 2025 }}
+        <strong>MARQUEE</strong> &nbsp;·&nbsp; Book smarter, watch better
     </div>
 </footer>
 

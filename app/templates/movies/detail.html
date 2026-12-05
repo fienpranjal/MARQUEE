@@ -34,7 +34,7 @@
         <div class="section-label">Book Your Seats</div>
         <h5 style="font-weight:600;margin-bottom:16px">Available Shows</h5>
 
-        {% for show in movie.shows if show.is_active %}
+        {% for show in shows %}
         <div class="show-row">
             <div>
                 <div class="show-theatre">{{ show.theatre.name }}</div>
@@ -43,14 +43,22 @@
             <div class="d-flex align-items-center gap-4">
                 <div class="text-end">
                     <div class="show-price">₹{{ show.price }}</div>
-                    <div class="show-seats">{{ show.available_seats }} left</div>
+                    <div class="show-seats">
+                        {% if show.available_seats > 0 %}
+                        {{ show.available_seats }} seats left
+                        {% else %}
+                        Sold out · waitlist available
+                        {% endif %}
+                    </div>
                 </div>
-                <a href="{{ url_for('bookings.new', show_id=show.id) }}" class="btn-gold" style="padding:9px 20px;font-size:0.85rem;border-radius:10px;text-decoration:none">Book →</a>
+                <a href="{{ url_for('bookings.new', show_id=show.id) }}" class="btn-gold" style="padding:9px 20px;font-size:0.85rem;border-radius:10px;text-decoration:none">
+                    {{ 'Choose seats' if show.available_seats > 0 else 'Join waitlist' }} →
+                </a>
             </div>
         </div>
         {% else %}
         <div class="card text-center py-4">
-            <p style="color:var(--muted);margin:0">No shows scheduled yet.</p>
+            <p style="color:var(--muted);margin:0">No upcoming shows scheduled. Please check back soon.</p>
         </div>
         {% endfor %}
     </div>

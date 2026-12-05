@@ -5,20 +5,32 @@
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div>
             <h2>All Movies</h2>
-            <p>{{ movies|length }} title(s) currently showing</p>
+            <p><span id="movieCount">{{ movies|length }}</span> title(s) currently showing</p>
         </div>
-        <form action="{{ url_for('movies.search') }}" method="GET">
-            <div class="search-bar">
-                <input type="text" name="q" placeholder="Search movies..." class="form-control">
-            </div>
-        </form>
+        <div class="catalog-controls">
+            <label class="visually-hidden" for="movieFilter">Search titles</label>
+            <input id="movieFilter" type="search" class="form-control" placeholder="Search titles">
+            <label class="visually-hidden" for="genreFilter">Filter by genre</label>
+            <select id="genreFilter" class="form-select">
+                <option value="">All genres</option>
+                {% for genre in genres %}
+                <option value="{{ genre|lower }}">{{ genre }}</option>
+                {% endfor %}
+            </select>
+            <label class="visually-hidden" for="movieSort">Sort movies</label>
+            <select id="movieSort" class="form-select">
+                <option value="popular">Sort: Featured</option>
+                <option value="title">Title: A–Z</option>
+                <option value="rating">Top rated</option>
+            </select>
+        </div>
     </div>
 </div>
 
 {% if movies %}
-<div class="movie-grid">
+<div class="movie-grid" id="movieGrid">
     {% for movie in movies %}
-    <div class="mcard">
+    <div class="mcard" data-title="{{ movie.title|lower }}" data-genre="{{ movie.genre|lower if movie.genre else '' }}" data-rating="{{ movie.rating or 0 }}" data-order="{{ loop.index }}">
         {% if movie.poster_path %}
         <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" alt="{{ movie.title }}">
         {% else %}
@@ -38,10 +50,49 @@
     </div>
     {% endfor %}
 </div>
+<div class="catalog-empty card text-center py-5 d-none" id="catalogEmpty">
+    <div style="font-size:2rem;margin-bottom:12px">🎬</div>
+    <p style="color:var(--muted);margin:0">No movies match those filters. Try another search.</p>
+</div>
 {% else %}
 <div class="card text-center py-5">
     <div style="font-size:3rem;margin-bottom:12px">🎭</div>
     <p style="color:var(--muted)">No movies available.</p>
 </div>
+{% endif %}
+
+{% if movies %}
+<script>
+    const movieGrid = document.getElementById('movieGrid');
+    const movieCards = Array.from(movieGrid.querySelectorAll('.mcard'));
+    const titleFilter = document.getElementById('movieFilter');
+    const genreFilter = document.getElementById('genreFilter');
+    const movieSort = document.getElementById('movieSort');
+
+    function updateMovieCatalog() {
+        const title = titleFilter.value.trim().toLowerCase();
+        const genre = genreFilter.value;
+        const sort = movieSort.value;
+        const visibleCards = movieCards.filter(card => {
+            const matchesTitle = card.dataset.title.includes(title);
+            const matchesGenre = !genre || card.dataset.genre.split(',').some(item => item.trim() === genre);
+            return matchesTitle && matchesGenre;
+        });
+
+        visibleCards.sort((a, b) => {
+            if (sort === 'title') return a.dataset.title.localeCompare(b.dataset.title);
+            if (sort === 'rating') return Number(b.dataset.rating) - Number(a.dataset.rating);
+            return Number(a.dataset.order) - Number(b.dataset.order);
+        });
+        movieCards.forEach(card => { card.hidden = !visibleCards.includes(card); });
+        visibleCards.forEach(card => movieGrid.appendChild(card));
+        document.getElementById('movieCount').textContent = visibleCards.length;
+        document.getElementById('catalogEmpty').classList.toggle('d-none', visibleCards.length > 0);
+    }
+
+    titleFilter.addEventListener('input', updateMovieCatalog);
+    genreFilter.addEventListener('change', updateMovieCatalog);
+    movieSort.addEventListener('change', updateMovieCatalog);
+</script>
 {% endif %}
 {% endblock %}
