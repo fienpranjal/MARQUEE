@@ -11,7 +11,7 @@ class Booking(db.Model):
     show_id = db.Column(db.Integer, db.ForeignKey('shows.id'), nullable=False)
     seats_booked = db.Column(db.Integer, nullable=False)
     total_amount = db.Column(db.Float, nullable=False)
-    status = db.Column(db.String(20), default='pending')  # pending, confirmed, cancelled
+    status = db.Column(db.String(20), default='confirmed')  # confirmed, cancelled
     booked_at = db.Column(db.DateTime, default=datetime.utcnow)
     booking_ref = db.Column(db.String(20), unique=True, nullable=True)
     qr_code = db.Column(db.Text, nullable=True)  # base64 PNG
