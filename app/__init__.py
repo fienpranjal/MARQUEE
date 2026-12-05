@@ -13,7 +13,7 @@ def create_app(config_class=Config):
     bcrypt.init_app(app)
     mail.init_app(app)
 
-    from app.models import User, Movie, Theatre, Show, Booking, Payment, Cancellation, WaitList
+    from app.models import User, Movie, Theatre, Show, Booking, Payment, Cancellation, WaitList, Seat
 
     from app.auth.routes import auth_bp
     from app.movies.routes import movies_bp

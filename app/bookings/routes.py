@@ -10,19 +10,32 @@ bookings_bp = Blueprint('bookings', __name__)
 @login_required
 def new(show_id):
     from app.models.show import Show
+    from app.models.seat import Seat
     show = Show.query.get_or_404(show_id)
+    seats = Seat.query.filter_by(show_id=show_id).order_by(Seat.row, Seat.number).all()
+
+    # group seats by row
+    rows = {}
+    for seat in seats:
+        rows.setdefault(seat.row, []).append(seat)
+
     if request.method == 'POST':
-        seats = int(request.form.get('seats', 1))
+        seat_ids = request.form.getlist('seat_ids')
         if request.form.get('join_waitlist'):
-            add_to_waitlist(current_user.id, show_id, seats)
-            flash(f'You\'re on the waitlist for {seats} seat(s). We\'ll email you when seats become available.', 'info')
+            seats_needed = int(request.form.get('seats_needed', 1))
+            add_to_waitlist(current_user.id, show_id, seats_needed)
+            flash(f'You\'re on the waitlist. We\'ll email you when seats become available.', 'info')
             return redirect(url_for('movies.detail', movie_id=show.movie_id))
-        booking, error = create_booking(current_user.id, show_id, seats)
+        if not seat_ids:
+            flash('Please select at least one seat.', 'danger')
+            return redirect(url_for('bookings.new', show_id=show_id))
+        seat_ids = [int(i) for i in seat_ids]
+        booking, error = create_booking(current_user.id, show_id, seat_ids)
         if error:
             flash(error, 'danger')
             return redirect(url_for('bookings.new', show_id=show_id))
         return redirect(url_for('bookings.payment', booking_id=booking.id))
-    return render_template('bookings/new.html', show=show)
+    return render_template('bookings/new.html', show=show, rows=rows)
 
 
 @bookings_bp.route('/<int:booking_id>/payment', methods=['GET', 'POST'])

@@ -95,6 +95,7 @@ def add_show():
         )
         db.session.add(show)
         db.session.commit()
+        show.generate_seats()
         flash('Show added.', 'success')
         return redirect(url_for('admin.dashboard'))
     movies = Movie.query.filter_by(is_active=True).all()

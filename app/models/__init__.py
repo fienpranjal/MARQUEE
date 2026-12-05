@@ -6,3 +6,4 @@ from app.models.booking import Booking
 from app.models.payment import Payment
 from app.models.cancellation import Cancellation
 from app.models.waitlist import WaitList
+from app.models.seat import Seat
