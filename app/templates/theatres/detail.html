@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}{{ theatre.name }} — Marquee{% endblock %}
+{% block content %}
+<div style="padding-top:40px">
+    <a href="{{ url_for('theatres.index') }}" style="color:var(--muted);font-size:0.85rem;text-decoration:none;display:inline-flex;align-items:center;gap:6px;margin-bottom:28px">← All Theatres</a>
+
+    <div class="row g-5">
+        <div class="col-md-4">
+            <div class="card" style="padding:28px">
+                <div style="font-size:3rem;margin-bottom:16px;text-align:center">🎭</div>
+                <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:8px">{{ theatre.name }}</h2>
+                <div style="color:var(--muted);font-size:0.85rem;margin-bottom:6px">📍 {{ theatre.location }}</div>
+                <div style="color:var(--muted);font-size:0.85rem;margin-bottom:16px">🏙 {{ theatre.city }}</div>
+                <div style="background:var(--surface2);border-radius:10px;padding:14px;text-align:center">
+                    <div style="font-size:1.5rem;font-weight:800;color:var(--gold)">{{ theatre.total_seats }}</div>
+                    <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Total Seats</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="section-label">Now Showing</div>
+            <h3 style="font-weight:700;margin-bottom:20px">Available Shows</h3>
+
+            {% for show in shows %}
+            <div class="show-row">
+                <div>
+                    <div class="show-theatre">{{ show.movie.title }}</div>
+                    <div class="show-time">{{ show.show_time.strftime('%A, %d %b %Y · %I:%M %p') }}</div>
+                </div>
+                <div class="d-flex align-items-center gap-4">
+                    <div class="text-end">
+                        <div class="show-price">₹{{ show.price }}</div>
+                        <div class="show-seats">{{ show.available_seats }} left</div>
+                    </div>
+                    <a href="{{ url_for('bookings.new', show_id=show.id) }}" class="btn-gold" style="padding:9px 20px;font-size:0.85rem;border-radius:10px;text-decoration:none">Book →</a>
+                </div>
+            </div>
+            {% else %}
+            <div class="card text-center py-4">
+                <p style="color:var(--muted);margin:0">No shows scheduled at this theatre.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

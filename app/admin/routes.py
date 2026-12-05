@@ -63,7 +63,7 @@ def add_movie():
         else:
             import random
             movie = Movie(
-                tmdb_id=random.randint(100000, 999999),
+                tmdb_id=random.randint(10000000, 99999999),
                 title=request.form.get('title'),
                 overview=request.form.get('overview'),
                 release_date=request.form.get('release_date'),
@@ -110,9 +110,6 @@ def reschedule_show(show_id):
     show = Show.query.get_or_404(show_id)
     theatre = show.theatre
     booked_seats = theatre.total_seats - show.available_seats
-    if booked_seats == 0:
-        flash('Cannot reschedule — no seats have been booked for this show.', 'warning')
-        return redirect(url_for('admin.shows'))
     if request.method == 'POST':
         new_time = datetime.strptime(request.form.get('show_time'), '%Y-%m-%dT%H:%M')
         show.show_time = new_time
