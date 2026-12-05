@@ -103,6 +103,20 @@ def reschedule(booking_id):
     return render_template('bookings/reschedule.html', booking=booking, available_shows=available_shows, reschedule_fee=20 * booking.seats_booked)
 
 
+@bookings_bp.route('/<int:booking_id>/ticket')
+@login_required
+def ticket(booking_id):
+    from app.models.booking import Booking
+    booking = Booking.query.get_or_404(booking_id)
+    if booking.user_id != current_user.id and not current_user.is_admin:
+        flash('Access denied.', 'danger')
+        return redirect(url_for('main.home'))
+    if booking.status != 'confirmed' or not booking.booking_ref:
+        flash('Ticket not available.', 'warning')
+        return redirect(url_for('bookings.detail', booking_id=booking_id))
+    return render_template('bookings/ticket.html', booking=booking)
+
+
 @bookings_bp.route('/my')
 @login_required
 def my_bookings():

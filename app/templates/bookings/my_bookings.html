@@ -16,13 +16,25 @@
     <div style="flex:1;min-width:0">
         <div style="font-weight:700;font-size:0.95rem;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ booking.show.movie.title }}</div>
         <div style="color:var(--muted);font-size:0.82rem">{{ booking.show.theatre.name }} · {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}</div>
-        <div style="font-size:0.82rem;margin-top:4px;color:var(--muted)">{{ booking.seats_booked }} seat(s) · <span style="color:var(--gold);font-weight:600">₹{{ booking.total_amount }}</span></div>
+        <div style="font-size:0.82rem;margin-top:4px;color:var(--muted)">
+            {{ booking.seats_booked }} seat(s) · <span style="color:var(--gold);font-weight:600">₹{{ booking.total_amount | int }}</span>
+            {% set labels = booking.seat_labels() %}
+            {% if labels %}
+            · <span style="color:var(--text)">{{ labels | join(', ') }}</span>
+            {% endif %}
+        </div>
+        {% if booking.booking_ref %}
+        <div style="font-size:0.72rem;color:var(--gold);font-weight:700;letter-spacing:2px;margin-top:3px">{{ booking.booking_ref }}</div>
+        {% endif %}
     </div>
-    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+    <div class="d-flex align-items-center gap-2 flex-shrink-0 flex-column flex-sm-row">
         <span class="badge {{ 'badge-confirmed' if booking.status == 'confirmed' else 'badge-cancelled' }}">
             {{ booking.status | capitalize }}
         </span>
         <a href="{{ url_for('bookings.detail', booking_id=booking.id) }}" class="btn btn-outline-primary btn-sm">View</a>
+        {% if booking.status == 'confirmed' and booking.booking_ref %}
+        <a href="{{ url_for('bookings.ticket', booking_id=booking.id) }}" class="btn btn-sm" style="background:var(--gold);color:#0a0f1e;font-weight:700">🎟</a>
+        {% endif %}
     </div>
 </div>
 {% else %}
