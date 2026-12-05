@@ -10,5 +10,5 @@ stripe==7.0.0
 Flask-Mail==0.10.0
 gunicorn==21.2.0
 pg8000==1.30.5
-qrcode[pil]==7.4.2
-Pillow==10.3.0
+qrcode[pil]
+Pillow
