@@ -65,6 +65,8 @@ MAIL_PASSWORD=your-app-password
 MAIL_DEFAULT_SENDER=your-email@gmail.com
 ```
 
+On Render, the configured start command applies pending database migrations before starting Gunicorn.
+
 ## Admin Setup
 
 After registering, run:
