@@ -55,10 +55,10 @@
 
     <form method="POST" id="payForm">
         <input type="hidden" name="action" id="actionInput" value="pay">
-        <button type="submit" onclick="document.getElementById('actionInput').value='pay'" class="btn-gold w-100 justify-content-center mb-3" style="border-radius:10px;font-size:1rem" id="payBtn">
+        <button type="button" class="btn-gold w-100 justify-content-center mb-3" style="border-radius:10px;font-size:1rem" id="payBtn">
             Pay ₹{{ booking.total_amount }} →
         </button>
-        <button type="submit" onclick="document.getElementById('actionInput').value='cancel'" class="btn-ghost w-100 justify-content-center" style="border-radius:10px">
+        <button type="submit" class="btn-ghost w-100 justify-content-center" style="border-radius:10px">
             Cancel
         </button>
     </form>
@@ -66,8 +66,13 @@
 
 <script>
     document.getElementById('payBtn').addEventListener('click', function(e) {
-        this.textContent = 'Processing...';
-        this.disabled = true;
+        document.getElementById('actionInput').value = 'pay';
+        setTimeout(() => {
+            this.textContent = 'Processing...';
+            this.disabled = true;
+            document.getElementById('payForm').submit();
+        }, 1500);
+        e.preventDefault();
     });
 </script>
 {% endblock %}
