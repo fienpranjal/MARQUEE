@@ -1,44 +1,59 @@
 {% extends 'base.html' %}
 {% block title %}{{ movie.title }} — Marquee{% endblock %}
 {% block content %}
-<div class="row g-4">
+<div style="padding-top:40px">
+<div class="row g-5">
     <div class="col-md-3">
         {% if movie.poster_path %}
-        <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" class="img-fluid rounded" style="border:1px solid var(--border)" alt="{{ movie.title }}">
+        <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" class="img-fluid" style="border-radius:var(--radius);border:1px solid var(--border);box-shadow:0 24px 60px rgba(0,0,0,0.5)" alt="{{ movie.title }}">
         {% else %}
-        <div style="aspect-ratio:2/3;background:var(--surface2);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:3rem;">🎬</div>
+        <div style="aspect-ratio:2/3;background:var(--surface2);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:3rem">🎬</div>
         {% endif %}
     </div>
     <div class="col-md-9">
-        <h2 class="fw-bold mb-1">{{ movie.title }}</h2>
-        <div class="d-flex flex-wrap gap-2 mb-3">
-            {% if movie.rating %}<span class="rating-badge">⭐ {{ "%.1f"|format(movie.rating) }}</span>{% endif %}
-            {% if movie.duration_minutes %}<span class="badge" style="background:var(--surface2);color:var(--text-muted)">{{ movie.duration_minutes }} min</span>{% endif %}
-            {% if movie.language %}<span class="badge" style="background:var(--surface2);color:var(--text-muted)">{{ movie.language | upper }}</span>{% endif %}
-            {% if movie.release_date %}<span class="badge" style="background:var(--surface2);color:var(--text-muted)">{{ movie.release_date }}</span>{% endif %}
+        <div class="section-label">Now Showing</div>
+        <h1 style="font-size:2.2rem;font-weight:800;letter-spacing:-1px;margin-bottom:14px">{{ movie.title }}</h1>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            {% if movie.rating %}
+            <span class="badge badge-gold">⭐ {{ "%.1f"|format(movie.rating) }}</span>
+            {% endif %}
+            {% if movie.duration_minutes %}
+            <span class="badge" style="background:var(--surface2);color:var(--muted);border:1px solid var(--border)">{{ movie.duration_minutes }} min</span>
+            {% endif %}
+            {% if movie.language %}
+            <span class="badge" style="background:var(--surface2);color:var(--muted);border:1px solid var(--border)">{{ movie.language | upper }}</span>
+            {% endif %}
+            {% if movie.genre %}
+            <span class="badge" style="background:var(--surface2);color:var(--muted);border:1px solid var(--border)">{{ movie.genre }}</span>
+            {% endif %}
         </div>
         {% if movie.overview %}
-        <p style="color:var(--text-muted);line-height:1.7;max-width:600px">{{ movie.overview }}</p>
+        <p style="color:var(--muted);line-height:1.8;max-width:580px;font-size:0.95rem;margin-bottom:36px">{{ movie.overview }}</p>
         {% endif %}
 
-        <div class="section-title mt-4">Available Shows</div>
+        <div class="section-label">Book Your Seats</div>
+        <h5 style="font-weight:600;margin-bottom:16px">Available Shows</h5>
+
         {% for show in movie.shows if show.is_active %}
         <div class="show-row">
             <div>
-                <div class="fw-500">{{ show.theatre.name }}</div>
-                <div style="color:var(--text-muted);font-size:0.85rem">{{ show.show_time.strftime('%d %b %Y · %I:%M %p') }}</div>
+                <div class="show-theatre">{{ show.theatre.name }}</div>
+                <div class="show-time">{{ show.show_time.strftime('%A, %d %b %Y · %I:%M %p') }}</div>
             </div>
-            <div class="d-flex align-items-center gap-3">
-                <span style="color:var(--text-muted);font-size:0.85rem">{{ show.available_seats }} seats left</span>
-                <span class="fw-600">₹{{ show.price }}</span>
-                <a href="{{ url_for('bookings.new', show_id=show.id) }}" class="btn btn-primary btn-sm px-3">Book</a>
+            <div class="d-flex align-items-center gap-4">
+                <div class="text-end">
+                    <div class="show-price">₹{{ show.price }}</div>
+                    <div class="show-seats">{{ show.available_seats }} left</div>
+                </div>
+                <a href="{{ url_for('bookings.new', show_id=show.id) }}" class="btn-gold" style="padding:9px 20px;font-size:0.85rem;border-radius:10px;text-decoration:none">Book →</a>
             </div>
         </div>
         {% else %}
         <div class="card text-center py-4">
-            <p class="text-muted mb-0">No shows scheduled yet.</p>
+            <p style="color:var(--muted);margin:0">No shows scheduled yet.</p>
         </div>
         {% endfor %}
     </div>
+</div>
 </div>
 {% endblock %}

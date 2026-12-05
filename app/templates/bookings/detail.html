@@ -1,40 +1,49 @@
 {% extends 'base.html' %}
 {% block title %}Booking #{{ booking.id }} — Marquee{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="section-title">Booking Details</div>
-        <div class="card">
-            <div class="card-body">
-                <h5 class="fw-bold mb-1">{{ booking.show.movie.title }}</h5>
-                <p style="color:var(--text-muted);font-size:0.88rem" class="mb-3">
-                    {{ booking.show.theatre.name }} &nbsp;·&nbsp; {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}
-                </p>
-                <div class="d-flex gap-4 mb-3">
-                    <div>
-                        <div style="color:var(--text-muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:.5px">Seats</div>
-                        <div class="fw-600">{{ booking.seats_booked }}</div>
-                    </div>
-                    <div>
-                        <div style="color:var(--text-muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:.5px">Total</div>
-                        <div class="fw-600">₹{{ booking.total_amount }}</div>
-                    </div>
-                    <div>
-                        <div style="color:var(--text-muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:.5px">Status</div>
-                        <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'danger' }}">
+<div style="max-width:560px;margin:48px auto">
+    <a href="{{ url_for('bookings.my_bookings') }}" style="color:var(--muted);font-size:0.85rem;text-decoration:none;display:inline-flex;align-items:center;gap:6px;margin-bottom:24px">← My Bookings</a>
+
+    <div class="booking-detail-card">
+        <div class="booking-detail-header">
+            <div class="d-flex gap-3 align-items-start">
+                {% if booking.show.movie.poster_path %}
+                <img src="https://image.tmdb.org/t/p/w92{{ booking.show.movie.poster_path }}" style="width:60px;height:84px;object-fit:cover;border-radius:8px;flex-shrink:0" alt="">
+                {% endif %}
+                <div>
+                    <div style="font-weight:800;font-size:1.15rem;margin-bottom:4px">{{ booking.show.movie.title }}</div>
+                    <div style="color:var(--muted);font-size:0.85rem">{{ booking.show.theatre.name }}</div>
+                    <div style="color:var(--muted);font-size:0.85rem">{{ booking.show.show_time.strftime('%A, %d %b %Y · %I:%M %p') }}</div>
+                    <div style="margin-top:10px">
+                        <span class="badge {{ 'badge-confirmed' if booking.status == 'confirmed' else 'badge-cancelled' }}">
                             {{ booking.status | capitalize }}
                         </span>
                     </div>
                 </div>
-                {% if booking.status == 'confirmed' %}
-                <div class="d-flex gap-2 mt-3 pt-3" style="border-top:1px solid var(--border)">
-                    <a href="{{ url_for('bookings.reschedule', booking_id=booking.id) }}" class="btn btn-warning btn-sm">Reschedule</a>
-                    <a href="{{ url_for('cancellations.new', booking_id=booking.id) }}" class="btn btn-outline-danger btn-sm">Cancel Booking</a>
-                </div>
-                {% endif %}
             </div>
         </div>
-        <a href="{{ url_for('bookings.my_bookings') }}" class="btn btn-secondary mt-3">← My Bookings</a>
+
+        <div class="d-flex" style="border-bottom:1px solid var(--border)">
+            <div class="booking-stat flex-fill">
+                <div class="booking-stat-value">{{ booking.seats_booked }}</div>
+                <div class="booking-stat-label">Seats</div>
+            </div>
+            <div class="booking-stat flex-fill">
+                <div class="booking-stat-value" style="color:var(--gold)">₹{{ booking.total_amount }}</div>
+                <div class="booking-stat-label">Total Paid</div>
+            </div>
+            <div class="booking-stat flex-fill">
+                <div class="booking-stat-value" style="font-size:1rem">#{{ booking.id }}</div>
+                <div class="booking-stat-label">Booking ID</div>
+            </div>
+        </div>
+
+        {% if booking.status == 'confirmed' %}
+        <div class="d-flex gap-2 p-4">
+            <a href="{{ url_for('bookings.reschedule', booking_id=booking.id) }}" class="btn btn-warning flex-fill text-center">Reschedule</a>
+            <a href="{{ url_for('cancellations.new', booking_id=booking.id) }}" class="btn btn-outline-danger flex-fill text-center">Cancel</a>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

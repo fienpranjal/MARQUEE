@@ -1,38 +1,47 @@
 {% extends 'base.html' %}
 {% block title %}Movies — Marquee{% endblock %}
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div class="section-title mb-0" style="flex:1">All Movies</div>
-    <form action="{{ url_for('movies.search') }}" method="GET" class="d-flex gap-2">
-        <input type="text" name="q" class="form-control form-control-sm" placeholder="Search movies..." style="width:220px">
-        <button class="btn btn-primary btn-sm px-3">Search</button>
-    </form>
-</div>
-<div class="row row-cols-2 row-cols-md-4 g-3">
-    {% for movie in movies %}
-    <div class="col">
-        <div class="movie-card">
-            {% if movie.poster_path %}
-            <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" alt="{{ movie.title }}">
-            {% else %}
-            <div style="aspect-ratio:2/3;background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:2rem;">🎬</div>
-            {% endif %}
-            <div class="movie-card-body">
-                <h5>{{ movie.title }}</h5>
-                <div class="meta d-flex align-items-center gap-2">
-                    {% if movie.rating %}<span class="rating-badge">⭐ {{ "%.1f"|format(movie.rating) }}</span>{% endif %}
-                    {% if movie.duration_minutes %}<span>{{ movie.duration_minutes }}m</span>{% endif %}
-                </div>
-                <a href="{{ url_for('movies.detail', movie_id=movie.id) }}" class="btn btn-outline-primary btn-sm w-100">View Details</a>
-            </div>
+<div class="page-header">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div>
+            <h2>All Movies</h2>
+            <p>{{ movies|length }} title(s) currently showing</p>
         </div>
+        <form action="{{ url_for('movies.search') }}" method="GET">
+            <div class="search-bar">
+                <input type="text" name="q" placeholder="Search movies..." class="form-control">
+            </div>
+        </form>
     </div>
-    {% else %}
-    <div class="col-12">
-        <div class="card text-center py-5">
-            <p class="text-muted">No movies available.</p>
+</div>
+
+{% if movies %}
+<div class="movie-grid">
+    {% for movie in movies %}
+    <div class="mcard">
+        {% if movie.poster_path %}
+        <img src="https://image.tmdb.org/t/p/w500{{ movie.poster_path }}" alt="{{ movie.title }}">
+        {% else %}
+        <div class="mcard-no-poster">🎬</div>
+        {% endif %}
+        {% if movie.rating %}
+        <div class="rating-pill">⭐ {{ "%.1f"|format(movie.rating) }}</div>
+        {% endif %}
+        <div class="mcard-overlay">
+            <div class="mcard-title">{{ movie.title }}</div>
+            <div class="mcard-meta">
+                {% if movie.duration_minutes %}<span>{{ movie.duration_minutes }}m</span>{% endif %}
+                {% if movie.genre %}<span>{{ movie.genre }}</span>{% endif %}
+            </div>
+            <a href="{{ url_for('movies.detail', movie_id=movie.id) }}" class="mcard-btn">View Details</a>
         </div>
     </div>
     {% endfor %}
 </div>
+{% else %}
+<div class="card text-center py-5">
+    <div style="font-size:3rem;margin-bottom:12px">🎭</div>
+    <p style="color:var(--muted)">No movies available.</p>
+</div>
+{% endif %}
 {% endblock %}

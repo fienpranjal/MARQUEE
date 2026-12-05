@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Payment — Marquee{% endblock %}
+{% block content %}
+<div style="max-width:460px;margin:48px auto">
+    <div class="section-label">Secure Checkout</div>
+    <h2 style="font-weight:800;letter-spacing:-0.5px;margin-bottom:24px">Complete Payment</h2>
+
+    <!-- Order Summary -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:20px">
+        <div style="padding:20px 24px;border-bottom:1px solid var(--border);background:var(--surface2)">
+            <div style="font-size:0.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Order Summary</div>
+            <div style="font-weight:700;font-size:1.05rem">{{ booking.show.movie.title }}</div>
+            <div style="color:var(--muted);font-size:0.83rem;margin-top:2px">
+                {{ booking.show.theatre.name }} &nbsp;·&nbsp; {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}
+            </div>
+        </div>
+        <div class="d-flex" style="border-bottom:1px solid var(--border)">
+            <div style="flex:1;padding:16px 20px;border-right:1px solid var(--border)">
+                <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Seats</div>
+                <div style="font-weight:700;font-size:1.1rem;margin-top:2px">{{ booking.seats_booked }}</div>
+            </div>
+            <div style="flex:1;padding:16px 20px">
+                <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Amount</div>
+                <div style="font-weight:700;font-size:1.1rem;color:var(--gold);margin-top:2px">₹{{ booking.total_amount }}</div>
+            </div>
+        </div>
+
+        <!-- Fake card form -->
+        <div style="padding:20px 24px">
+            <div style="font-size:0.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:14px">Card Details</div>
+            <div class="form-group">
+                <label class="form-label">Card Number</label>
+                <input type="text" class="form-control" value="4242 4242 4242 4242" readonly style="letter-spacing:2px;font-family:monospace">
+            </div>
+            <div class="d-flex gap-3">
+                <div class="form-group flex-fill">
+                    <label class="form-label">Expiry</label>
+                    <input type="text" class="form-control" value="12/28" readonly>
+                </div>
+                <div class="form-group flex-fill">
+                    <label class="form-label">CVV</label>
+                    <input type="text" class="form-control" value="•••" readonly>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Cardholder Name</label>
+                <input type="text" class="form-control" value="{{ current_user.name }}" readonly>
+            </div>
+        </div>
+    </div>
+
+    <p style="text-align:center;color:var(--muted);font-size:0.75rem;margin-bottom:16px">
+        🔒 256-bit SSL encrypted · Demo payment only
+    </p>
+
+    <form method="POST" id="payForm">
+        <input type="hidden" name="action" id="actionInput" value="pay">
+        <button type="submit" onclick="document.getElementById('actionInput').value='pay'" class="btn-gold w-100 justify-content-center mb-3" style="border-radius:10px;font-size:1rem" id="payBtn">
+            Pay ₹{{ booking.total_amount }} →
+        </button>
+        <button type="submit" onclick="document.getElementById('actionInput').value='cancel'" class="btn-ghost w-100 justify-content-center" style="border-radius:10px">
+            Cancel
+        </button>
+    </form>
+</div>
+
+<script>
+    document.getElementById('payBtn').addEventListener('click', function(e) {
+        this.textContent = 'Processing...';
+        this.disabled = true;
+    });
+</script>
+{% endblock %}

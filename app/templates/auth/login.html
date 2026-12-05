@@ -1,22 +1,26 @@
 {% extends 'base.html' %}
 {% block title %}Login — Marquee{% endblock %}
 {% block content %}
-<div class="auth-card">
-    <h3>Welcome back</h3>
-    <p class="subtitle">Login to your Marquee account</p>
-    <form method="POST">
-        <div class="mb-3">
-            <label class="form-label">Email</label>
-            <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
-        </div>
-        <div class="mb-4">
-            <label class="form-label">Password</label>
-            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
-        </div>
-        <button type="submit" class="btn btn-primary w-100 py-2">Login</button>
-    </form>
-    <p class="text-center mt-4 mb-0" style="color:var(--text-muted);font-size:0.88rem">
-        Don't have an account? <a href="{{ url_for('auth.register') }}" style="color:var(--accent)">Register</a>
-    </p>
+<div class="auth-wrap">
+    <div class="auth-box">
+        <div class="auth-logo">MARQ<span>UEE</span></div>
+        <h2>Welcome back</h2>
+        <p class="sub">Sign in to continue booking</p>
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label">Email address</label>
+                <input type="email" name="email" class="form-control" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn-gold w-100 justify-content-center mt-2" style="border-radius:10px">Sign In</button>
+        </form>
+        <div class="divider">or</div>
+        <p style="text-align:center;color:var(--muted);font-size:0.85rem">
+            New to Marquee? <a href="{{ url_for('auth.register') }}" style="color:var(--gold);font-weight:600;text-decoration:none">Create account →</a>
+        </p>
+    </div>
 </div>
 {% endblock %}

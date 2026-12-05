@@ -1,41 +1,65 @@
 {% extends 'base.html' %}
-{% block title %}Book Tickets - Marquee{% endblock %}
+{% block title %}Book Tickets — Marquee{% endblock %}
 {% block content %}
-<h3 class="mb-4">Book Tickets</h3>
-<div class="card mb-4">
-    <div class="card-body">
-        <h5>{{ show.movie.title }}</h5>
-        <p>{{ show.theatre.name }} | {{ show.show_time.strftime('%d %b %Y, %I:%M %p') }}</p>
-        <p>Price per seat: <strong>₹{{ show.price }}</strong> | Available: <strong>{{ show.available_seats }}</strong></p>
+<div style="max-width:560px;margin:48px auto">
+    <a href="{{ url_for('movies.detail', movie_id=show.movie_id) }}" style="color:var(--muted);font-size:0.85rem;text-decoration:none;display:inline-flex;align-items:center;gap:6px;margin-bottom:24px">← Back to movie</a>
+
+    <div class="section-label">Booking</div>
+    <h2 style="font-weight:800;letter-spacing:-0.5px;margin-bottom:24px">Select Seats</h2>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;margin-bottom:24px">
+        <div class="d-flex gap-3 align-items-start">
+            {% if show.movie.poster_path %}
+            <img src="https://image.tmdb.org/t/p/w92{{ show.movie.poster_path }}" style="width:56px;height:80px;object-fit:cover;border-radius:8px;flex-shrink:0" alt="">
+            {% endif %}
+            <div>
+                <div style="font-weight:700;font-size:1.05rem;margin-bottom:4px">{{ show.movie.title }}</div>
+                <div style="color:var(--muted);font-size:0.85rem">{{ show.theatre.name }}</div>
+                <div style="color:var(--muted);font-size:0.85rem">{{ show.show_time.strftime('%A, %d %b %Y · %I:%M %p') }}</div>
+                <div style="margin-top:8px">
+                    <span class="badge badge-gold">₹{{ show.price }} / seat</span>
+                    <span class="badge ms-2" style="background:var(--surface2);color:var(--muted);border:1px solid var(--border)">{{ show.available_seats }} available</span>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <form method="POST" id="bookingForm">
+        <div class="form-group">
+            <label class="form-label">Number of Seats</label>
+            <input type="number" name="seats" id="seatsInput" class="form-control" min="1" value="1" required style="font-size:1.1rem;font-weight:600">
+        </div>
+
+        <div id="pricePreview" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center">
+            <span style="color:var(--muted);font-size:0.88rem">Total Amount</span>
+            <span id="totalPrice" style="font-size:1.2rem;font-weight:700;color:var(--gold)">₹{{ show.price }}</span>
+        </div>
+
+        <div id="waitlistSection" class="alert alert-warning d-none mb-3">
+            <strong>Not enough seats available.</strong><br>
+            <span style="font-size:0.85rem">We'll email <strong>{{ current_user.email }}</strong> when {{ '' }} seats free up.</span>
+        </div>
+
+        <div class="d-flex gap-3">
+            <button type="submit" id="bookBtn" class="btn-gold flex-grow-1 justify-content-center" style="border-radius:10px">Confirm Booking →</button>
+            <button type="submit" id="waitlistBtn" name="join_waitlist" value="1" class="btn-ghost d-none flex-grow-1" style="border-radius:10px">Join Waitlist</button>
+        </div>
+    </form>
 </div>
 
-<form method="POST" id="bookingForm">
-    <div class="mb-3">
-        <label class="form-label">Number of Seats</label>
-        <input type="number" name="seats" id="seatsInput" class="form-control" min="1" value="1" required>
-    </div>
-
-    <div id="waitlistSection" class="alert alert-warning d-none">
-        <p class="mb-2">Not enough seats available for your request. Would you like to join the waitlist?</p>
-        <p class="mb-0 small">We'll send you an email at <strong>{{ current_user.email }}</strong> when enough seats become available.</p>
-    </div>
-
-    <button type="submit" id="bookBtn" class="btn btn-primary">Confirm Booking</button>
-    <button type="submit" id="waitlistBtn" name="join_waitlist" value="1" class="btn btn-warning d-none">Join Waitlist</button>
-    <a href="{{ url_for('movies.detail', movie_id=show.movie_id) }}" class="btn btn-secondary ms-2">Cancel</a>
-</form>
-
 <script>
+    const price = {{ show.price }};
     const available = {{ show.available_seats }};
     const seatsInput = document.getElementById('seatsInput');
+    const totalPrice = document.getElementById('totalPrice');
     const waitlistSection = document.getElementById('waitlistSection');
     const bookBtn = document.getElementById('bookBtn');
     const waitlistBtn = document.getElementById('waitlistBtn');
 
     seatsInput.addEventListener('input', function () {
-        const requested = parseInt(this.value) || 0;
-        if (requested > available) {
+        const n = parseInt(this.value) || 0;
+        totalPrice.textContent = '₹' + (price * n).toLocaleString('en-IN');
+        if (n > available) {
             waitlistSection.classList.remove('d-none');
             bookBtn.classList.add('d-none');
             waitlistBtn.classList.remove('d-none');

@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
-from app.services.booking_service import create_booking, reschedule_booking
+from app.services.booking_service import create_booking, reschedule_booking, confirm_payment
 from app.services.waitlist_service import add_to_waitlist
 
 bookings_bp = Blueprint('bookings', __name__)
@@ -21,8 +21,33 @@ def new(show_id):
         if error:
             flash(error, 'danger')
             return redirect(url_for('bookings.new', show_id=show_id))
-        return redirect(url_for('bookings.detail', booking_id=booking.id))
+        return redirect(url_for('bookings.payment', booking_id=booking.id))
     return render_template('bookings/new.html', show=show)
+
+
+@bookings_bp.route('/<int:booking_id>/payment', methods=['GET', 'POST'])
+@login_required
+def payment(booking_id):
+    from app.models.booking import Booking
+    booking = Booking.query.get_or_404(booking_id)
+    if booking.user_id != current_user.id:
+        return redirect(url_for('main.home'))
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action == 'pay':
+            confirm_payment(booking_id)
+            flash('Payment successful! Booking confirmed.', 'success')
+            return redirect(url_for('bookings.detail', booking_id=booking_id))
+        else:
+            # User cancelled payment — restore seats
+            from app.extensions import db
+            booking.status = 'cancelled'
+            booking.payment.status = 'failed'
+            booking.show.available_seats += booking.seats_booked
+            db.session.commit()
+            flash('Payment cancelled. Booking was not confirmed.', 'warning')
+            return redirect(url_for('movies.detail', movie_id=booking.show.movie_id))
+    return render_template('bookings/payment.html', booking=booking)
 
 
 @bookings_bp.route('/<int:booking_id>')
@@ -48,9 +73,8 @@ def reschedule(booking_id):
     if booking.status != 'confirmed':
         flash('Only confirmed bookings can be rescheduled.', 'warning')
         return redirect(url_for('bookings.detail', booking_id=booking_id))
-    movie_id = booking.show.movie_id
     available_shows = Show.query.filter(
-        Show.movie_id == movie_id,
+        Show.movie_id == booking.show.movie_id,
         Show.id != booking.show_id,
         Show.is_active == True,
         Show.available_seats >= booking.seats_booked
@@ -63,8 +87,8 @@ def reschedule(booking_id):
         else:
             flash(f'Booking rescheduled. ₹{20 * updated_booking.seats_booked} rescheduling fee charged.', 'success')
         return redirect(url_for('bookings.detail', booking_id=booking_id))
-    reschedule_fee = 20 * booking.seats_booked
-    return render_template('bookings/reschedule.html', booking=booking, available_shows=available_shows, reschedule_fee=reschedule_fee)
+    return render_template('bookings/reschedule.html', booking=booking, available_shows=available_shows, reschedule_fee=20 * booking.seats_booked)
+
 
 @bookings_bp.route('/my')
 @login_required

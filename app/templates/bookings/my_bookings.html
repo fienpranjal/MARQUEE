@@ -1,32 +1,35 @@
 {% extends 'base.html' %}
 {% block title %}My Bookings — Marquee{% endblock %}
 {% block content %}
-<div class="section-title">My Bookings</div>
+<div class="page-header">
+    <h2>My Bookings</h2>
+    <p>{{ bookings|length }} booking(s) total</p>
+</div>
+
 {% for booking in bookings %}
-<div class="booking-card">
-    <div class="d-flex justify-content-between align-items-start">
-        <div>
-            <h6 class="fw-600 mb-1">{{ booking.show.movie.title }}</h6>
-            <div style="color:var(--text-muted);font-size:0.85rem">
-                {{ booking.show.theatre.name }} &nbsp;·&nbsp; {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}
-            </div>
-            <div style="font-size:0.85rem;margin-top:4px">
-                {{ booking.seats_booked }} seat(s) &nbsp;·&nbsp; <strong>₹{{ booking.total_amount }}</strong>
-            </div>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'danger' }}">
-                {{ booking.status | capitalize }}
-            </span>
-            <a href="{{ url_for('bookings.detail', booking_id=booking.id) }}" class="btn btn-sm btn-outline-primary">View</a>
-        </div>
+<div class="bcard">
+    {% if booking.show.movie.poster_path %}
+    <img src="https://image.tmdb.org/t/p/w92{{ booking.show.movie.poster_path }}" class="bcard-poster" alt="">
+    {% else %}
+    <div class="bcard-poster-placeholder">🎬</div>
+    {% endif %}
+    <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:0.95rem;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ booking.show.movie.title }}</div>
+        <div style="color:var(--muted);font-size:0.82rem">{{ booking.show.theatre.name }} · {{ booking.show.show_time.strftime('%d %b %Y, %I:%M %p') }}</div>
+        <div style="font-size:0.82rem;margin-top:4px;color:var(--muted)">{{ booking.seats_booked }} seat(s) · <span style="color:var(--gold);font-weight:600">₹{{ booking.total_amount }}</span></div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <span class="badge {{ 'badge-confirmed' if booking.status == 'confirmed' else 'badge-cancelled' }}">
+            {{ booking.status | capitalize }}
+        </span>
+        <a href="{{ url_for('bookings.detail', booking_id=booking.id) }}" class="btn btn-outline-primary btn-sm">View</a>
     </div>
 </div>
 {% else %}
 <div class="card text-center py-5">
-    <p style="font-size:2rem">🎟️</p>
-    <p class="text-muted mb-3">No bookings yet.</p>
-    <a href="{{ url_for('movies.index') }}" class="btn btn-primary px-4">Browse Movies</a>
+    <div style="font-size:3rem;margin-bottom:16px">🎟️</div>
+    <p style="color:var(--muted);margin-bottom:20px">No bookings yet. Start exploring movies!</p>
+    <div><a href="{{ url_for('movies.index') }}" class="btn-gold" style="border-radius:10px;text-decoration:none">Browse Movies →</a></div>
 </div>
 {% endfor %}
 {% endblock %}

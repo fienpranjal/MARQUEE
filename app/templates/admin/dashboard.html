@@ -1,21 +1,27 @@
 {% extends 'base.html' %}
 {% block title %}Admin Dashboard — Marquee{% endblock %}
 {% block content %}
-<div class="section-title">Admin Dashboard</div>
-<div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+<div class="page-header">
+    <h2>Admin Dashboard</h2>
+    <p>Manage movies, theatres, and shows</p>
+</div>
+
+<div class="row row-cols-2 row-cols-md-5 g-3 mb-5">
     {% for label, count in stats.items() %}
     <div class="col">
-        <div class="card text-center py-3">
-            <div style="font-size:1.8rem;font-weight:700;color:var(--accent)">{{ count }}</div>
-            <div style="color:var(--text-muted);font-size:0.8rem;text-transform:uppercase;letter-spacing:.5px">{{ label }}</div>
+        <div class="stat-card">
+            <div class="stat-card-value">{{ count }}</div>
+            <div class="stat-card-label">{{ label }}</div>
         </div>
     </div>
     {% endfor %}
 </div>
-<div class="d-flex flex-wrap gap-2">
-    <a href="{{ url_for('admin.add_movie') }}" class="btn btn-primary">+ Add Movie</a>
-    <a href="{{ url_for('admin.add_theatre') }}" class="btn btn-secondary">+ Add Theatre</a>
-    <a href="{{ url_for('admin.add_show') }}" class="btn btn-secondary">+ Add Show</a>
-    <a href="{{ url_for('admin.shows') }}" class="btn btn-outline-primary">Manage Shows</a>
+
+<div class="section-label mb-3">Quick Actions</div>
+<div class="d-flex flex-wrap gap-3">
+    <a href="{{ url_for('admin.add_movie') }}" class="btn-gold" style="border-radius:10px;text-decoration:none">+ Add Movie</a>
+    <a href="{{ url_for('admin.add_theatre') }}" class="btn-ghost" style="border-radius:10px;text-decoration:none">+ Add Theatre</a>
+    <a href="{{ url_for('admin.add_show') }}" class="btn-ghost" style="border-radius:10px;text-decoration:none">+ Add Show</a>
+    <a href="{{ url_for('admin.shows') }}" class="btn-ghost" style="border-radius:10px;text-decoration:none">Manage Shows</a>
 </div>
 {% endblock %}

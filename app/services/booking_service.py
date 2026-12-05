@@ -13,7 +13,7 @@ def create_booking(user_id, show_id, seats):
     if show.available_seats < seats:
         return None, f'Only {show.available_seats} seats available.'
 
-    total = show.price * seats
+    total = int(show.price * seats)
     booking = Booking(user_id=user_id, show_id=show_id, seats_booked=seats, total_amount=total)
     show.available_seats -= seats
 
@@ -23,6 +23,15 @@ def create_booking(user_id, show_id, seats):
     db.session.add(booking)
     db.session.commit()
     return booking, None
+
+
+def confirm_payment(booking_id):
+    booking = Booking.query.get(booking_id)
+    if not booking:
+        return None
+    booking.payment.status = 'completed'
+    db.session.commit()
+    return booking
 
 
 def reschedule_booking(booking_id, new_show_id):
