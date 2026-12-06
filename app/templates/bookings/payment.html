@@ -45,10 +45,52 @@
         </div>
     </div>
 
+    <!-- Fake card form (UI only, no real data collected) -->
+    <div class="card-form">
+        <div class="card-form-label">Payment details</div>
+        <div class="card-preview" id="cardPreview">
+            <div class="card-preview-top">
+                <div class="card-chip"></div>
+                <div class="card-network" id="cardNetwork">💳</div>
+            </div>
+            <div class="card-preview-number" id="cardDisplayNumber">•••• •••• •••• ••••</div>
+            <div class="card-preview-bottom">
+                <div>
+                    <div class="card-preview-sublabel">Card holder</div>
+                    <div class="card-preview-value" id="cardDisplayName">YOUR NAME</div>
+                </div>
+                <div>
+                    <div class="card-preview-sublabel">Expires</div>
+                    <div class="card-preview-value" id="cardDisplayExpiry">MM / YY</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-fields">
+            <div class="card-field-group">
+                <label class="card-field-label">Card number</label>
+                <input class="card-field-input" id="cardNumber" type="text" inputmode="numeric" maxlength="19" placeholder="1234 5678 9012 3456" autocomplete="off">
+            </div>
+            <div class="card-field-row">
+                <div class="card-field-group">
+                    <label class="card-field-label">Expiry date</label>
+                    <input class="card-field-input" id="cardExpiry" type="text" inputmode="numeric" maxlength="5" placeholder="MM / YY" autocomplete="off">
+                </div>
+                <div class="card-field-group">
+                    <label class="card-field-label">CVV</label>
+                    <input class="card-field-input" id="cardCvv" type="text" inputmode="numeric" maxlength="3" placeholder="•••" autocomplete="off">
+                </div>
+            </div>
+            <div class="card-field-group">
+                <label class="card-field-label">Name on card</label>
+                <input class="card-field-input" id="cardName" type="text" placeholder="John Doe" autocomplete="off">
+            </div>
+        </div>
+    </div>
+
     <form method="POST" id="payForm">
         <input type="hidden" name="action" value="pay">
         <button type="submit" class="btn-gold checkout-confirm" id="payBtn">
-            Simulate payment · ₹{{ booking.total_amount | int }} <span aria-hidden="true">→</span>
+            Pay ₹{{ booking.total_amount | int }} <span aria-hidden="true">→</span>
         </button>
     </form>
     <form method="POST" class="checkout-cancel-form">
@@ -58,10 +100,105 @@
     <p class="checkout-footnote">Seats are held for this pending checkout. Cancelling releases them back to the show.</p>
 </div>
 
+<style>
+.card-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    margin: 18px 0;
+}
+.card-form-label {
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 16px;
+}
+/* Card preview */
+.card-preview {
+    background: linear-gradient(135deg, #1a2a4a 0%, #0d1a30 60%, #1a1a3a 100%);
+    border-radius: 14px; padding: 20px 22px;
+    margin-bottom: 20px; position: relative; overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    min-height: 160px; display: flex; flex-direction: column; justify-content: space-between;
+}
+.card-preview::before {
+    content: '';
+    position: absolute; top: -40px; right: -40px;
+    width: 180px; height: 180px; border-radius: 50%;
+    background: rgba(79,142,247,0.12);
+}
+.card-preview-top { display: flex; justify-content: space-between; align-items: center; }
+.card-chip {
+    width: 36px; height: 28px; border-radius: 5px;
+    background: linear-gradient(135deg, #d4a843, #f5c518, #b8860b);
+    position: relative; overflow: hidden;
+}
+.card-chip::after {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, transparent, transparent 8px, rgba(0,0,0,0.15) 8px, rgba(0,0,0,0.15) 9px),
+                repeating-linear-gradient(0deg, transparent, transparent 8px, rgba(0,0,0,0.15) 8px, rgba(0,0,0,0.15) 9px);
+}
+.card-network { font-size: 1.6rem; line-height: 1; }
+.card-preview-number {
+    font-size: 1.1rem; font-weight: 600; letter-spacing: 3px;
+    color: rgba(255,255,255,0.9); font-family: monospace; margin: 16px 0 8px;
+}
+.card-preview-bottom { display: flex; gap: 32px; }
+.card-preview-sublabel { font-size: 0.6rem; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.45); margin-bottom: 2px; }
+.card-preview-value { font-size: 0.82rem; font-weight: 600; color: rgba(255,255,255,0.85); letter-spacing: 1px; text-transform: uppercase; }
+/* Fields */
+.card-fields { display: flex; flex-direction: column; gap: 12px; }
+.card-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card-field-group { display: flex; flex-direction: column; gap: 5px; }
+.card-field-label { font-size: 0.75rem; font-weight: 600; color: var(--muted); letter-spacing: 0.3px; }
+.card-field-input {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 14px;
+    color: var(--text); font-family: 'Outfit', sans-serif; font-size: 0.92rem;
+    transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+}
+.card-field-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(79,142,247,0.15);
+}
+.card-field-input::placeholder { color: var(--muted); }
+</style>
+
 <script>
+    // Card number formatting + display
+    const cardNumber = document.getElementById('cardNumber');
+    const cardExpiry = document.getElementById('cardExpiry');
+    const cardName   = document.getElementById('cardName');
+
+    cardNumber.addEventListener('input', function() {
+        let v = this.value.replace(/\D/g, '').slice(0, 16);
+        this.value = v.replace(/(\d{4})(?=\d)/g, '$1 ');
+        const display = v.padEnd(16, '\u2022').replace(/(\d{4}|\u2022{4})(?=.)/g, '$1 ');
+        document.getElementById('cardDisplayNumber').textContent =
+            v.length > 0
+            ? (v + '\u2022'.repeat(16 - v.length)).replace(/(.{4})(?=.)/g, '$1 ')
+            : '\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022';
+        // detect network
+        const net = document.getElementById('cardNetwork');
+        if (v.startsWith('4')) net.textContent = '\uD83D\uDCB3 VISA';
+        else if (v.startsWith('5')) net.textContent = '\uD83D\uDCB3 MC';
+        else if (v.startsWith('3')) net.textContent = '\uD83D\uDCB3 AMEX';
+        else net.textContent = '\uD83D\uDCB3';
+    });
+
+    cardExpiry.addEventListener('input', function() {
+        let v = this.value.replace(/\D/g, '').slice(0, 4);
+        if (v.length >= 3) v = v.slice(0,2) + ' / ' + v.slice(2);
+        this.value = v;
+        document.getElementById('cardDisplayExpiry').textContent = v || 'MM / YY';
+    });
+
+    cardName.addEventListener('input', function() {
+        document.getElementById('cardDisplayName').textContent = this.value.toUpperCase() || 'YOUR NAME';
+    });
+
     document.getElementById('payForm').addEventListener('submit', function() {
         const button = document.getElementById('payBtn');
-        button.textContent = 'Confirming demo booking…';
+        button.textContent = 'Confirming\u2026';
         button.disabled = true;
     });
 </script>
