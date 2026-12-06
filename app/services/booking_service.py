@@ -97,7 +97,7 @@ def create_booking(user_id, show_id, seat_ids):
     if any(s.is_booked for s in seats):
         return None, 'One or more selected seats are already booked.'
 
-    total = int(show.price * len(seats))
+    total = int(sum(show.seat_price(s.category) for s in seats))
     booking = Booking(
         user_id=user_id,
         show_id=show_id,

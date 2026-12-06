@@ -24,8 +24,16 @@
         <input type="datetime-local" name="show_time" class="form-control" required>
     </div>
     <div class="mb-3">
-        <label class="form-label">Price (₹)</label>
-        <input type="number" name="price" class="form-control" step="0.01" required>
+        <label class="form-label">Classic Price (₹) — front rows</label>
+        <input type="number" name="price" class="form-control" step="0.01" required placeholder="e.g. 150">
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Prime Price (₹) — middle rows</label>
+        <input type="number" name="price_prime" class="form-control" step="0.01" placeholder="e.g. 220 (leave blank for 1.5× classic)">
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Premium Recliner Price (₹) — back rows</label>
+        <input type="number" name="price_premium" class="form-control" step="0.01" placeholder="e.g. 350 (leave blank for 2× classic)">
     </div>
     <div class="mb-3">
         <label class="form-label">Available Seats</label>

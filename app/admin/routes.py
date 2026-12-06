@@ -91,6 +91,8 @@ def add_show():
             theatre_id=int(request.form.get('theatre_id')),
             show_time=show_time,
             price=float(request.form.get('price')),
+            price_prime=float(request.form.get('price_prime') or 0) or None,
+            price_premium=float(request.form.get('price_premium') or 0) or None,
             available_seats=int(request.form.get('available_seats')),
         )
         db.session.add(show)

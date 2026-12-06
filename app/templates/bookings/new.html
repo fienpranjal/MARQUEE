@@ -20,7 +20,11 @@
                     <div class="seatpage-sub">{{ show.theatre.name }} &nbsp;·&nbsp; {{ show.show_time.strftime('%a, %d %b %Y') }} &nbsp;·&nbsp; {{ show.show_time.strftime('%I:%M %p') }}</div>
                 </div>
             </div>
-            <div class="seat-cat-tag"><span>STANDARD</span><strong>₹{{ show.price }} <small>/ seat</small></strong></div>
+            <div class="d-flex gap-2">
+                <div class="seat-cat-tag cat-classic"><span>CLASSIC</span><strong>₹{{ show.price|int }}</strong></div>
+                <div class="seat-cat-tag cat-prime"><span>PRIME</span><strong>₹{{ show.seat_price('prime')|int }}</strong></div>
+                <div class="seat-cat-tag cat-premium"><span>RECLINER</span><strong>₹{{ show.seat_price('premium_recliner')|int }}</strong></div>
+            </div>
         </div>
     </div>
 </div>
@@ -50,16 +54,7 @@
         {% if rows %}
         <div class="seat-matrix">
             {% for row_label, row_seats in rows.items() %}
-            {% set row_index = loop.index %}
-            {% set total_rows = rows|length %}
-            {% if row_index <= (total_rows * 0.3)|int %}
-                {% set row_cat = 'premium' %}
-            {% elif row_index <= (total_rows * 0.7)|int %}
-                {% set row_cat = 'standard' %}
-            {% else %}
-                {% set row_cat = 'economy' %}
-            {% endif %}
-            <div class="seat-row row-{{ row_cat }}" aria-label="Row {{ row_label }}">
+            <div class="seat-row" aria-label="Row {{ row_label }}">
                 <div class="row-label">{{ row_label }}</div>
                 <div class="seats-in-row">
                     {% for seat in row_seats %}
@@ -69,7 +64,7 @@
                         <span class="seat-number">{{ seat.number }}</span>
                     </div>
                     {% else %}
-                    <label class="seat s-available" title="{{ seat.label() }}" id="seat-{{ seat.id }}" data-label="{{ seat.label() }}">
+                    <label class="seat s-available seat-{{ seat.category }}" title="{{ seat.label() }}" id="seat-{{ seat.id }}" data-label="{{ seat.label() }}" data-category="{{ seat.category }}" data-price="{{ show.seat_price(seat.category)|int }}">
                         <input class="seat-input" type="checkbox" name="seat_ids" value="{{ seat.id }}" aria-label="Seat {{ seat.label() }}" onchange="updateSelection(this)">
                         <span class="seat-number">{{ seat.number }}</span>
                     </label>
@@ -87,9 +82,9 @@
             <div class="legend-item"><div class="legend-box s-selected-demo"></div><span>Selected</span></div>
             <div class="legend-item"><div class="legend-box s-booked-demo"></div><span>Taken</span></div>
             <div class="legend-sep"></div>
-            <div class="legend-item"><div class="legend-dot dot-premium"></div><span>Premium</span></div>
-            <div class="legend-item"><div class="legend-dot dot-standard"></div><span>Standard</span></div>
-            <div class="legend-item"><div class="legend-dot dot-economy"></div><span>Economy</span></div>
+            <div class="legend-item"><div class="legend-dot dot-classic"></div><span>Classic &nbsp;<em>₹{{ show.price|int }}</em></span></div>
+            <div class="legend-item"><div class="legend-dot dot-prime"></div><span>Prime &nbsp;<em>₹{{ show.seat_price('prime')|int }}</em></span></div>
+            <div class="legend-item"><div class="legend-dot dot-premium"></div><span>Recliner &nbsp;<em>₹{{ show.seat_price('premium_recliner')|int }}</em></span></div>
         </div>
 
         <div class="selection-summary" aria-live="polite">
@@ -163,12 +158,13 @@
 .seatpage-sub { color: var(--muted); font-size: 0.78rem; margin-top: 1px; }
 .seat-cat-tag {
     display: grid; gap: 1px;
-    background: rgba(245,197,24,0.1); border: 1px solid rgba(245,197,24,0.25);
-    color: var(--gold); font-size: 0.65rem; font-weight: 600;
+    font-size: 0.65rem; font-weight: 600;
     letter-spacing: 1.2px; padding: 7px 12px; border-radius: 9px;
 }
 .seat-cat-tag strong { font-size: 0.92rem; letter-spacing: 0; }
-.seat-cat-tag small { color: var(--muted); font-size: 0.68rem; font-weight: 500; }
+.cat-classic  { background: rgba(110,231,183,0.08); border: 1px solid rgba(110,231,183,0.25); color: #6ee7b7; }
+.cat-prime    { background: rgba(79,142,247,0.08);  border: 1px solid rgba(79,142,247,0.25);  color: #76a9fa; }
+.cat-premium  { background: rgba(192,132,252,0.08); border: 1px solid rgba(192,132,252,0.25); color: #c084fc; }
 
 .booking-progress {
     display: flex; align-items: center; justify-content: center;
@@ -250,9 +246,9 @@
 .aisle { width: 28px; flex-shrink: 0; }
 
 /* ── Row category accent ── */
-.row-premium .row-label { color: #c084fc; }
-.row-standard .row-label { color: var(--muted); }
-.row-economy .row-label { color: #6ee7b7; }
+.seat-classic .row-label { color: #6ee7b7; }
+.seat-prime .row-label { color: #4f8ef7; }
+.seat-premium_recliner .row-label { color: #c084fc; }
 
 /* ── Seat ── */
 .seat {
@@ -271,15 +267,19 @@
 .seat:focus-within { outline: 2px solid rgba(255,255,255,0.6); outline-offset: 3px; }
 .seat-number { color: rgba(220,232,248,0.65); font-size: 0.58rem; font-weight: 700; pointer-events: none; position: relative; z-index: 1; }
 
-/* available — row-tinted */
-.row-premium .s-available { background: linear-gradient(160deg,#2d1f45,#1e1530); border: 1px solid #5b3d8a; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
-.row-premium .s-available:hover { background: #3d2860; border-color: #c084fc; transform: translateY(-4px) scale(1.08); box-shadow: 0 8px 20px rgba(192,132,252,0.35); }
+/* classic — teal tint */
+.seat-classic.s-available { background: linear-gradient(160deg,#1a2e28,#111e1a); border: 1px solid #1f4035; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
+.seat-classic.s-available:hover { background: #1e3d32; border-color: #6ee7b7; transform: translateY(-4px) scale(1.08); box-shadow: 0 8px 20px rgba(110,231,183,0.3); }
 
-.row-standard .s-available { background: linear-gradient(160deg,#1e2d45,#141e30); border: 1px solid #2d4468; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
-.row-standard .s-available:hover { background: #243a5e; border-color: #76a9fa; transform: translateY(-4px) scale(1.08); box-shadow: 0 8px 20px rgba(79,142,247,0.35); }
+/* prime — blue tint */
+.seat-prime.s-available { background: linear-gradient(160deg,#1e2d45,#141e30); border: 1px solid #2d4468; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
+.seat-prime.s-available:hover { background: #243a5e; border-color: #76a9fa; transform: translateY(-4px) scale(1.08); box-shadow: 0 8px 20px rgba(79,142,247,0.35); }
 
-.row-economy .s-available { background: linear-gradient(160deg,#1a2e28,#111e1a); border: 1px solid #1f4035; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
-.row-economy .s-available:hover { background: #1e3d32; border-color: #6ee7b7; transform: translateY(-4px) scale(1.08); box-shadow: 0 8px 20px rgba(110,231,183,0.25); }
+/* premium recliner — purple tint */
+.seat-premium_recliner.s-available { background: linear-gradient(160deg,#2d1f45,#1e1530); border: 1px solid #5b3d8a; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
+.seat-premium_recliner.s-available:hover { background: #3d2860; border-color: #c084fc; transform: translateY(-4px) scale(1.08); box-shadow: 0 8px 20px rgba(192,132,252,0.35); }
+/* wider recliner shape */
+.seat-premium_recliner { width: 40px; height: 34px; border-radius: 10px 10px 4px 4px; }
 
 /* selected */
 .s-available.s-selected {
@@ -311,9 +311,10 @@
 .s-available-demo { background: #1e2d45; border: 1px solid #2d4468; }
 .s-selected-demo  { background: var(--gold); border: 1px solid var(--gold2); }
 .s-booked-demo    { background: rgba(15,18,28,0.7); border: 1px solid rgba(255,255,255,0.05); opacity: 0.5; }
+.dot-classic  { background: #6ee7b7; }
+.dot-prime    { background: #4f8ef7; }
 .dot-premium  { background: #c084fc; }
-.dot-standard { background: #4f8ef7; }
-.dot-economy  { background: #6ee7b7; }
+.legend-item em { color: var(--gold); font-style: normal; font-size: 0.72rem; }
 
 /* ── Selection Summary ── */
 .selection-summary {
@@ -431,14 +432,17 @@
 </style>
 
 <script>
-const price = {{ show.price|tojson }};
 const maxSeats = 8;
 let selectedIds = [];
 let selectedLabels = [];
+let selectedPrices = [];
+
+const CAT_LABEL = { classic: 'Classic', prime: 'Prime', premium_recliner: 'Recliner' };
 
 function updateSelection(checkbox) {
     const label = checkbox.closest('label');
     const seatLabel = label.dataset.label;
+    const seatPrice = parseInt(label.dataset.price, 10);
     const note = document.getElementById('seatSelectionNote');
 
     if (checkbox.checked) {
@@ -451,17 +455,20 @@ function updateSelection(checkbox) {
         label.classList.add('s-selected');
         selectedIds.push(checkbox.value);
         selectedLabels.push(seatLabel);
+        selectedPrices.push(seatPrice);
         pulseTotal();
     } else {
         note.textContent = '';
         label.classList.remove('s-selected');
-        selectedIds = selectedIds.filter(id => id !== checkbox.value);
-        selectedLabels = selectedLabels.filter(l => l !== seatLabel);
+        const idx = selectedIds.indexOf(checkbox.value);
+        selectedIds.splice(idx, 1);
+        selectedLabels.splice(idx, 1);
+        selectedPrices.splice(idx, 1);
         pulseTotal();
     }
 
     const count = selectedIds.length;
-    const total = price * count;
+    const total = selectedPrices.reduce((a, b) => a + b, 0);
 
     const bookBtn = document.getElementById('bookBtn');
     const stickySeats = document.getElementById('stickySeats');
@@ -518,19 +525,18 @@ document.getElementById('clearSeatsBtn').addEventListener('click', () => {
 // Tooltip
 const tooltip = document.getElementById('seatTooltip');
 document.querySelectorAll('.seat.s-available').forEach(seat => {
-    seat.addEventListener('mouseenter', e => {
-        const label = seat.dataset.label;
-        const isSelected = seat.classList.contains('s-selected');
-        tooltip.textContent = isSelected ? label + ' — click to deselect' : label + ' — click to select';
+    seat.addEventListener('mouseenter', () => {
+        const cat = CAT_LABEL[seat.dataset.category] || seat.dataset.category;
+        const price = seat.dataset.price;
+        const selected = seat.classList.contains('s-selected');
+        tooltip.textContent = seat.dataset.label + ' · ' + cat + ' · ₹' + price + (selected ? ' — deselect' : '');
         tooltip.style.opacity = '1';
     });
     seat.addEventListener('mousemove', e => {
         tooltip.style.left = (e.clientX + 14) + 'px';
-        tooltip.style.top = (e.clientY - 32) + 'px';
+        tooltip.style.top  = (e.clientY - 36) + 'px';
     });
-    seat.addEventListener('mouseleave', () => {
-        tooltip.style.opacity = '0';
-    });
+    seat.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
 });
 </script>
 {% endblock %}
