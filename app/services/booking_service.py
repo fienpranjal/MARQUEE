@@ -2,6 +2,7 @@ import uuid
 import qrcode
 import io
 import base64
+from threading import Thread
 from app.extensions import db, mail
 from app.models.booking import Booking
 from app.models.show import Show
@@ -82,6 +83,34 @@ def _send_ticket_email(booking):
         current_app.logger.error(f'Ticket email failed for booking {booking.id}: {e}')
 
 
+def _send_ticket_email_in_background(app, booking_id):
+    with app.app_context():
+        try:
+            booking = Booking.query.get(booking_id)
+            if booking and booking.status == 'confirmed':
+                _send_ticket_email(booking)
+        except Exception:
+            current_app.logger.exception(
+                f'Ticket email task failed for booking {booking_id}'
+            )
+
+
+def _queue_ticket_email(booking_id):
+    app = current_app._get_current_object()
+    thread = Thread(
+        target=_send_ticket_email_in_background,
+        args=(app, booking_id),
+        daemon=True,
+        name=f'ticket-email-{booking_id}'
+    )
+    try:
+        thread.start()
+    except RuntimeError:
+        current_app.logger.exception(
+            f'Could not start ticket email task for booking {booking_id}'
+        )
+
+
 def create_booking(user_id, show_id, seat_ids):
     show = Show.query.get(show_id)
     if not show or not show.is_active:
@@ -131,7 +160,7 @@ def confirm_payment(booking_id):
     booking.booking_ref = ref
     booking.qr_code = _generate_qr(ref)
     db.session.commit()
-    _send_ticket_email(booking)
+    _queue_ticket_email(booking.id)
     return booking
 
 
