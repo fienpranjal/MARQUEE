@@ -44,10 +44,41 @@ def _safe_add_columns(db):
     with db.engine.connect() as conn:
         from sqlalchemy import text, inspect
         inspector = inspect(db.engine)
-        existing = {c['name'] for c in inspector.get_columns('bookings')}
-        if 'booking_ref' not in existing:
+
+        booking_cols = {c['name'] for c in inspector.get_columns('bookings')}
+        if 'booking_ref' not in booking_cols:
             conn.execute(text('ALTER TABLE bookings ADD COLUMN booking_ref VARCHAR(20)'))
             conn.commit()
-        if 'qr_code' not in existing:
+        if 'qr_code' not in booking_cols:
             conn.execute(text('ALTER TABLE bookings ADD COLUMN qr_code TEXT'))
+            conn.commit()
+
+        seat_cols = {c['name'] for c in inspector.get_columns('seats')}
+        if 'category' not in seat_cols:
+            conn.execute(text("ALTER TABLE seats ADD COLUMN category VARCHAR(20) DEFAULT 'classic'"))
+            # backfill by row position within each show
+            shows = conn.execute(text('SELECT DISTINCT show_id FROM seats')).fetchall()
+            for (show_id,) in shows:
+                rows = conn.execute(
+                    text('SELECT DISTINCT "row" FROM seats WHERE show_id=:sid ORDER BY "row"'),
+                    {'sid': show_id}
+                ).fetchall()
+                row_labels = [r[0] for r in rows]
+                n = len(row_labels)
+                classic_end = max(1, round(n * 0.4))
+                prime_end   = classic_end + max(1, round(n * 0.4))
+                for i, row_label in enumerate(row_labels):
+                    cat = 'classic' if i < classic_end else ('prime' if i < prime_end else 'premium_recliner')
+                    conn.execute(
+                        text('UPDATE seats SET category=:cat WHERE show_id=:sid AND "row"=:row'),
+                        {'cat': cat, 'sid': show_id, 'row': row_label}
+                    )
+            conn.commit()
+
+        show_cols = {c['name'] for c in inspector.get_columns('shows')}
+        if 'price_prime' not in show_cols:
+            conn.execute(text('ALTER TABLE shows ADD COLUMN price_prime FLOAT'))
+            conn.commit()
+        if 'price_premium' not in show_cols:
+            conn.execute(text('ALTER TABLE shows ADD COLUMN price_premium FLOAT'))
             conn.commit()
