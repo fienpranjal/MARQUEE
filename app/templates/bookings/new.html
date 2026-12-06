@@ -9,7 +9,7 @@
     <div class="booking-progress-line"></div>
     <div class="booking-progress-step"><span>3</span><strong>Get your ticket</strong></div>
 </div>
-<!-- Top Info Bar -->
+
 <div class="seatpage-header">
     <div class="container">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
@@ -20,41 +20,58 @@
                     <div class="seatpage-sub">{{ show.theatre.name }} &nbsp;·&nbsp; {{ show.show_time.strftime('%a, %d %b %Y') }} &nbsp;·&nbsp; {{ show.show_time.strftime('%I:%M %p') }}</div>
                 </div>
             </div>
-            <div class="d-flex align-items-center gap-3">
-                <div class="seat-cat-tag">STANDARD &nbsp; ₹{{ show.price }}</div>
-            </div>
+            <div class="seat-cat-tag"><span>STANDARD</span><strong>₹{{ show.price }} <small>/ seat</small></strong></div>
         </div>
     </div>
 </div>
 
 <form method="POST" id="seatForm">
 <div class="seatpage-body">
+    <div class="seat-intro">
+        <div>
+            <div class="section-label">Make it your movie night</div>
+            <h1>Choose your seats</h1>
+            <p>Tap seats to select. Up to 8 seats per booking.</p>
+        </div>
+        <div class="available-count">
+            <strong>{{ show.available_seats }}</strong>
+            <span>seats available</span>
+        </div>
+    </div>
 
-    <!-- Seat Matrix -->
     <div class="seat-matrix-wrap">
-
         <!-- Screen -->
         <div class="screen-wrap">
             <div class="screen-glow"></div>
-            <div class="screen-bar"></div>
-            <div class="screen-label">SCREEN THIS WAY</div>
+            <div class="screen-surface"></div>
+            <div class="screen-label">SCREEN</div>
         </div>
 
         {% if rows %}
         <div class="seat-matrix">
             {% for row_label, row_seats in rows.items() %}
-            <div class="seat-row">
+            {% set row_index = loop.index %}
+            {% set total_rows = rows|length %}
+            {% if row_index <= (total_rows * 0.3)|int %}
+                {% set row_cat = 'premium' %}
+            {% elif row_index <= (total_rows * 0.7)|int %}
+                {% set row_cat = 'standard' %}
+            {% else %}
+                {% set row_cat = 'economy' %}
+            {% endif %}
+            <div class="seat-row row-{{ row_cat }}" aria-label="Row {{ row_label }}">
                 <div class="row-label">{{ row_label }}</div>
                 <div class="seats-in-row">
                     {% for seat in row_seats %}
-                    {% if loop.index == 4 %}
-                    <div class="aisle"></div>
-                    {% endif %}
+                    {% if loop.index == 4 %}<div class="aisle"></div>{% endif %}
                     {% if seat.is_booked %}
-                    <div class="seat s-booked" title="{{ seat.label() }}"></div>
+                    <div class="seat s-booked" title="{{ seat.label() }}" aria-label="Seat {{ seat.label() }}, sold">
+                        <span class="seat-number">{{ seat.number }}</span>
+                    </div>
                     {% else %}
-                    <label class="seat s-available" title="{{ seat.label() }}" id="seat-{{ seat.id }}">
+                    <label class="seat s-available" title="{{ seat.label() }}" id="seat-{{ seat.id }}" data-label="{{ seat.label() }}">
                         <input class="seat-input" type="checkbox" name="seat_ids" value="{{ seat.id }}" aria-label="Seat {{ seat.label() }}" onchange="updateSelection(this)">
+                        <span class="seat-number">{{ seat.number }}</span>
                     </label>
                     {% endif %}
                     {% endfor %}
@@ -68,7 +85,21 @@
         <div class="seat-legend">
             <div class="legend-item"><div class="legend-box s-available-demo"></div><span>Available</span></div>
             <div class="legend-item"><div class="legend-box s-selected-demo"></div><span>Selected</span></div>
-            <div class="legend-item"><div class="legend-box s-booked-demo"></div><span>Sold Out</span></div>
+            <div class="legend-item"><div class="legend-box s-booked-demo"></div><span>Taken</span></div>
+            <div class="legend-sep"></div>
+            <div class="legend-item"><div class="legend-dot dot-premium"></div><span>Premium</span></div>
+            <div class="legend-item"><div class="legend-dot dot-standard"></div><span>Standard</span></div>
+            <div class="legend-item"><div class="legend-dot dot-economy"></div><span>Economy</span></div>
+        </div>
+
+        <div class="selection-summary" aria-live="polite">
+            <div class="selection-summary-heading">
+                <strong>Your seats</strong>
+                <span id="selectionCount">0 / 8 selected</span>
+            </div>
+            <div class="selected-seat-list" id="selectedSeatList">
+                <span class="selection-empty">No seats selected yet</span>
+            </div>
         </div>
         <p id="seatSelectionNote" class="seat-selection-note" role="status" aria-live="polite"></p>
 
@@ -76,14 +107,13 @@
         <div class="alert alert-warning text-center mt-4">No seats found. Please contact admin.</div>
         {% endif %}
 
-        <!-- Waitlist -->
-        <div id="waitlistSection" class="alert alert-warning text-center mt-3 {{ '' if show.available_seats == 0 else 'd-none' }}">
-            This show is sold out. Join the waitlist and we’ll notify you if seats open up.
+        <div id="waitlistSection" class="waitlist-box mt-3 {{ '' if show.available_seats == 0 else 'd-none' }}">
+            <span>🎟 This show is sold out.</span>
+            <span>Join the waitlist and we'll notify you when seats open up.</span>
             <input type="hidden" name="seats_needed" id="seatsNeeded" value="1">
-            <button type="submit" name="join_waitlist" value="1" class="btn btn-warning btn-sm ms-2">Join Waitlist</button>
+            <button type="submit" name="join_waitlist" value="1" class="btn-waitlist">Join Waitlist</button>
         </div>
     </div>
-
 </div>
 
 <!-- Sticky Bottom Bar -->
@@ -91,384 +121,417 @@
     <div class="container">
         <div class="sticky-bar-inner">
             <div class="sticky-info">
-                <div class="sticky-seats" id="stickySeats">Select seats to continue</div>
-                <div class="sticky-detail" id="stickyDetail"></div>
+                <div class="sticky-info-top">
+                    <div class="sticky-seats" id="stickySeats">Select seats to continue</div>
+                    <button type="button" class="clear-seats-btn" id="clearSeatsBtn" hidden>✕ Clear</button>
+                </div>
+                <div class="sticky-detail" id="stickyDetail">Choose seats to see your total</div>
             </div>
             <div class="d-flex align-items-center gap-3">
                 <div class="sticky-total" id="stickyTotal"></div>
                 <button type="submit" id="bookBtn" class="sticky-pay-btn" disabled>
-                    Review booking
+                    Review booking →
                 </button>
             </div>
         </div>
     </div>
 </div>
-
 </form>
-{% endblock %}
 
-{% block hero %}{% endblock %}
+<!-- Seat tooltip -->
+<div class="seat-tooltip" id="seatTooltip"></div>
 
 <style>
-/* ── Page Layout ── */
 .seatpage-header {
-    background: var(--surface);
+    background: linear-gradient(110deg, rgba(17,24,39,0.98), rgba(13,17,32,0.98));
     border-bottom: 1px solid var(--border);
-    padding: 14px 0;
+    padding: 16px 0;
     position: sticky;
     top: 64px;
     z-index: 100;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.16);
 }
-
 .back-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text);
-    text-decoration: none;
-    font-size: 1rem;
-    flex-shrink: 0;
-    transition: background 0.2s;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text); text-decoration: none; font-size: 1rem;
+    flex-shrink: 0; transition: background 0.2s;
 }
-
 .back-btn:hover { background: var(--surface3); color: var(--text); }
-
 .seatpage-title { font-weight: 700; font-size: 1rem; }
 .seatpage-sub { color: var(--muted); font-size: 0.78rem; margin-top: 1px; }
-
 .seat-cat-tag {
-    background: rgba(245,197,24,0.1);
-    border: 1px solid rgba(245,197,24,0.25);
-    color: var(--gold);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 1px;
-    padding: 5px 12px;
-    border-radius: 6px;
+    display: grid; gap: 1px;
+    background: rgba(245,197,24,0.1); border: 1px solid rgba(245,197,24,0.25);
+    color: var(--gold); font-size: 0.65rem; font-weight: 600;
+    letter-spacing: 1.2px; padding: 7px 12px; border-radius: 9px;
 }
-
-.seatpage-body {
-    padding: 32px 0 120px;
-}
+.seat-cat-tag strong { font-size: 0.92rem; letter-spacing: 0; }
+.seat-cat-tag small { color: var(--muted); font-size: 0.68rem; font-weight: 500; }
 
 .booking-progress {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 22px 16px 8px;
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; padding: 22px 16px 8px;
 }
-
 .booking-progress-step {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--muted);
-    font-size: 0.78rem;
+    display: flex; align-items: center; gap: 8px;
+    color: var(--muted); font-size: 0.78rem;
 }
-
 .booking-progress-step span {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    background: var(--surface);
+    display: grid; place-items: center; width: 26px; height: 26px;
+    border: 1px solid var(--border); border-radius: 50%; background: var(--surface);
 }
-
 .booking-progress-step.is-current { color: var(--gold); }
 .booking-progress-step.is-current span { border-color: var(--gold); color: var(--gold); }
 .booking-progress-line { width: 48px; height: 1px; background: var(--border); }
 
+.seatpage-body { padding: 34px 16px 130px; }
+
+.seat-intro {
+    max-width: 860px; margin: 0 auto 28px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+}
+.seat-intro h1 { margin: 0; font-size: clamp(1.65rem,3vw,2.2rem); font-weight: 800; letter-spacing: -0.8px; }
+.seat-intro p { margin: 7px 0 0; color: var(--muted); font-size: 0.9rem; }
+.available-count { flex-shrink: 0; display: grid; justify-items: end; }
+.available-count strong { color: var(--gold); font-size: 1.35rem; line-height: 1; }
+.available-count span { margin-top: 4px; color: var(--muted); font-size: 0.72rem; }
+
+/* ── Seat Matrix Wrap ── */
+.seat-matrix-wrap {
+    max-width: 900px; margin: 0 auto;
+    padding: 32px 24px 26px;
+    overflow-x: auto;
+    background:
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(79,142,247,0.09) 0%, transparent 70%),
+        linear-gradient(180deg, var(--surface2) 0%, var(--surface) 100%);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
 /* ── Screen ── */
 .screen-wrap {
-    text-align: center;
-    margin-bottom: 40px;
+    text-align: center; margin: 0 auto 40px;
+    width: min(80%, 560px); position: relative;
 }
-
 .screen-glow {
-    width: 60%;
-    height: 8px;
-    margin: 0 auto;
-    background: linear-gradient(to right, transparent, rgba(255,255,255,0.15), transparent);
-    filter: blur(4px);
-    border-radius: 50%;
+    position: absolute; top: -20px; left: 10%; right: 10%; height: 40px;
+    background: radial-gradient(ellipse at 50% 100%, rgba(147,197,253,0.22), transparent 70%);
+    filter: blur(8px);
 }
-
-.screen-bar {
-    width: 60%;
-    height: 4px;
-    margin: 0 auto 10px;
-    background: linear-gradient(to right, transparent, rgba(255,255,255,0.5), transparent);
+.screen-surface {
+    height: 10px;
+    background: linear-gradient(90deg, transparent 0%, rgba(147,197,253,0.7) 20%, #e0f2fe 50%, rgba(147,197,253,0.7) 80%, transparent 100%);
     border-radius: 50%;
-    box-shadow: 0 0 20px rgba(255,255,255,0.2), 0 0 60px rgba(255,255,255,0.05);
+    box-shadow: 0 0 24px rgba(147,197,253,0.5), 0 0 60px rgba(147,197,253,0.15);
+    position: relative;
 }
-
 .screen-label {
-    font-size: 0.65rem;
-    letter-spacing: 4px;
-    color: var(--muted);
-    text-transform: uppercase;
-    margin-top: 6px;
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 4px;
+    color: rgba(147,197,253,0.45); text-transform: uppercase; margin-top: 8px;
 }
 
 /* ── Seat Matrix ── */
-.seat-matrix-wrap {
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 0 16px;
-    overflow-x: auto;
-}
-
-.seat-matrix { display: flex; flex-direction: column; gap: 6px; }
+.seat-matrix { display: flex; flex-direction: column; gap: 7px; width: max-content; min-width: 100%; }
 
 .seat-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    justify-content: center;
+    display: flex; align-items: center; gap: 10px; justify-content: center;
+    padding: 2px 0; border-radius: 6px; transition: background 0.15s;
 }
+.seat-row:hover { background: rgba(255,255,255,0.015); }
 
 .row-label {
-    width: 22px;
-    text-align: center;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--muted);
-    flex-shrink: 0;
+    width: 22px; text-align: center; font-size: 0.68rem;
+    font-weight: 700; color: var(--muted); flex-shrink: 0; letter-spacing: 0.5px;
 }
+.seats-in-row { display: flex; gap: 6px; align-items: center; }
+.aisle { width: 28px; flex-shrink: 0; }
 
-.seats-in-row {
-    display: flex;
-    gap: 5px;
-    align-items: center;
-}
+/* ── Row category accent ── */
+.row-premium .row-label { color: #c084fc; }
+.row-standard .row-label { color: var(--muted); }
+.row-economy .row-label { color: #6ee7b7; }
 
-.aisle { width: 20px; flex-shrink: 0; }
-
-/* ── Seats ── */
+/* ── Seat ── */
 .seat {
-    width: 28px;
-    height: 26px;
-    border-radius: 5px 5px 3px 3px;
-    flex-shrink: 0;
-    cursor: pointer;
-    transition: all 0.15s;
-    position: relative;
+    width: 36px; height: 32px;
+    border-radius: 8px 8px 4px 4px;
+    flex-shrink: 0; cursor: pointer;
+    transition: transform 0.15s cubic-bezier(.34,1.56,.64,1), box-shadow 0.15s ease, background 0.15s ease;
+    position: relative; display: grid; place-items: center;
 }
-
-.seat-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-}
-
-.seat:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
-
-/* seat back bump */
 .seat::before {
     content: '';
-    position: absolute;
-    top: -3px;
-    left: 3px;
-    right: 3px;
-    height: 3px;
-    border-radius: 3px 3px 0 0;
-    background: inherit;
-    filter: brightness(1.2);
+    position: absolute; top: -5px; left: 6px; right: 6px; height: 5px;
+    border-radius: 5px 5px 0 0; background: inherit; filter: brightness(1.3);
 }
+.seat-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.seat:focus-within { outline: 2px solid rgba(255,255,255,0.6); outline-offset: 3px; }
+.seat-number { color: rgba(220,232,248,0.65); font-size: 0.58rem; font-weight: 700; pointer-events: none; position: relative; z-index: 1; }
 
-.s-available {
-    background: #1e2d45;
-    border: 1px solid #2a4060;
-}
+/* available — row-tinted */
+.row-premium .s-available { background: linear-gradient(160deg,#2d1f45,#1e1530); border: 1px solid #5b3d8a; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
+.row-premium .s-available:hover { background: #3d2860; border-color: #c084fc; transform: translateY(-4px) scale(1.08); box-shadow: 0 8px 20px rgba(192,132,252,0.35); }
 
-.s-available:hover {
-    background: #2a4a6e;
-    border-color: #4f8ef7;
-    transform: translateY(-3px);
-    box-shadow: 0 4px 12px rgba(79,142,247,0.3);
-}
+.row-standard .s-available { background: linear-gradient(160deg,#1e2d45,#141e30); border: 1px solid #2d4468; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
+.row-standard .s-available:hover { background: #243a5e; border-color: #76a9fa; transform: translateY(-4px) scale(1.08); box-shadow: 0 8px 20px rgba(79,142,247,0.35); }
 
+.row-economy .s-available { background: linear-gradient(160deg,#1a2e28,#111e1a); border: 1px solid #1f4035; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.3); }
+.row-economy .s-available:hover { background: #1e3d32; border-color: #6ee7b7; transform: translateY(-4px) scale(1.08); box-shadow: 0 8px 20px rgba(110,231,183,0.25); }
+
+/* selected */
 .s-available.s-selected {
-    background: var(--gold);
-    border-color: var(--gold2);
-    transform: translateY(-3px);
-    box-shadow: 0 4px 16px rgba(245,197,24,0.5);
+    background: linear-gradient(160deg, var(--gold), #d4a017) !important;
+    border-color: var(--gold2) !important;
+    transform: translateY(-4px) scale(1.08) !important;
+    box-shadow: 0 8px 22px rgba(245,197,24,0.45), inset 0 -3px 0 rgba(120,80,0,0.2) !important;
 }
+.s-selected .seat-number { color: #2a1a00; font-weight: 800; }
 
+/* booked */
 .s-booked {
-    background: #1a1a28;
-    border: 1px solid #252535;
-    cursor: not-allowed;
-    opacity: 0.5;
+    background: rgba(15,18,28,0.7); border: 1px solid rgba(255,255,255,0.05);
+    cursor: not-allowed; opacity: 0.38;
+    box-shadow: none;
 }
+.s-booked .seat-number { color: rgba(255,255,255,0.2); }
 
 /* ── Legend ── */
 .seat-legend {
-    display: flex;
-    justify-content: center;
-    gap: 28px;
-    margin-top: 32px;
-    padding-top: 24px;
+    display: flex; justify-content: center; flex-wrap: wrap;
+    gap: 18px; margin-top: 28px; padding-top: 22px;
     border-top: 1px solid var(--border);
 }
-
-.seat-selection-note { min-height: 1.2em; margin: 12px 0 0; color: #fca5a5; text-align: center; font-size: 0.82rem; }
-
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.78rem;
-    color: var(--muted);
-}
-
-.legend-box {
-    width: 22px;
-    height: 20px;
-    border-radius: 4px 4px 2px 2px;
-}
-
-.s-available-demo { background: #1e2d45; border: 1px solid #2a4060; }
+.legend-item { display: flex; align-items: center; gap: 7px; font-size: 0.76rem; color: var(--muted); }
+.legend-box { width: 20px; height: 18px; border-radius: 6px 6px 3px 3px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+.legend-sep { width: 1px; height: 18px; background: var(--border); }
+.s-available-demo { background: #1e2d45; border: 1px solid #2d4468; }
 .s-selected-demo  { background: var(--gold); border: 1px solid var(--gold2); }
-.s-booked-demo    { background: #1a1a28; border: 1px solid #252535; opacity: 0.5; }
+.s-booked-demo    { background: rgba(15,18,28,0.7); border: 1px solid rgba(255,255,255,0.05); opacity: 0.5; }
+.dot-premium  { background: #c084fc; }
+.dot-standard { background: #4f8ef7; }
+.dot-economy  { background: #6ee7b7; }
 
-/* ── Sticky Bottom Bar ── */
+/* ── Selection Summary ── */
+.selection-summary {
+    max-width: 620px; margin: 24px auto 0;
+    padding: 16px 18px; border: 1px solid var(--border);
+    border-radius: 14px; background: rgba(8,11,20,0.5);
+    backdrop-filter: blur(8px);
+}
+.selection-summary-heading { display: flex; justify-content: space-between; gap: 12px; font-size: 0.82rem; }
+.selection-summary-heading strong { color: var(--text); }
+.selection-summary-heading span { color: var(--muted); }
+.selected-seat-list { min-height: 30px; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.selection-empty { color: var(--muted); font-size: 0.78rem; align-self: center; }
+.selected-seat-chip {
+    padding: 4px 10px; border: 1px solid rgba(245,197,24,0.35);
+    border-radius: 8px; background: rgba(245,197,24,0.1);
+    color: var(--gold); font-size: 0.75rem; font-weight: 700;
+    animation: chipIn 0.2s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes chipIn { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.seat-selection-note { min-height: 1.2em; margin: 8px 0 0; color: #fca5a5; text-align: center; font-size: 0.82rem; }
+
+/* ── Waitlist ── */
+.waitlist-box {
+    max-width: 620px; margin: 16px auto 0;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 10px; padding: 14px 18px;
+    background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 12px; font-size: 0.85rem; color: #fcd34d;
+}
+.btn-waitlist {
+    background: #f59e0b; color: #000; font-weight: 700; font-size: 0.82rem;
+    border: none; border-radius: 8px; padding: 7px 16px; cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-waitlist:hover { background: #d97706; }
+
+/* ── Sticky Bar ── */
 .sticky-bar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: var(--surface);
-    border-top: 1px solid var(--border);
-    padding: 14px 0;
-    z-index: 200;
-    backdrop-filter: blur(12px);
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(10,13,22,0.96); border-top: 1px solid var(--border);
+    padding: 14px 0; z-index: 200;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 -16px 40px rgba(0,0,0,0.4);
+    transition: transform 0.3s ease;
 }
-
-.sticky-bar-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+.sticky-bar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sticky-seats { font-weight: 600; font-size: 0.95rem; }
+.sticky-info-top { display: flex; align-items: center; gap: 12px; }
+.clear-seats-btn {
+    padding: 3px 10px; border: 1px solid rgba(147,197,253,0.25);
+    border-radius: 20px; background: transparent; color: #93c5fd;
+    font: inherit; font-size: 0.75rem; cursor: pointer; transition: all 0.2s;
 }
-
-.sticky-seats {
-    font-weight: 600;
-    font-size: 0.95rem;
-}
-
-.sticky-detail {
-    color: var(--muted);
-    font-size: 0.8rem;
-    margin-top: 2px;
-}
-
-.sticky-total {
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: var(--gold);
-    min-width: 80px;
-    text-align: right;
-}
+.clear-seats-btn:hover { background: rgba(147,197,253,0.1); color: #dbeafe; }
+.sticky-detail { color: var(--muted); font-size: 0.8rem; margin-top: 3px; }
+.sticky-total { font-size: 1.4rem; font-weight: 800; color: var(--gold); min-width: 90px; text-align: right; transition: transform 0.2s; }
+.sticky-total.bump { animation: totalBump 0.25s cubic-bezier(.34,1.56,.64,1); }
+@keyframes totalBump { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 
 .sticky-pay-btn {
-    background: var(--gold);
-    color: #000;
-    font-weight: 700;
-    font-size: 0.95rem;
-    border: none;
-    border-radius: 10px;
-    padding: 12px 32px;
-    cursor: pointer;
-    transition: all 0.2s;
+    background: linear-gradient(135deg, var(--gold), #e6a800);
+    color: #000; font-weight: 700; font-size: 0.95rem;
+    border: none; border-radius: 12px; padding: 13px 32px;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+}
+.sticky-pay-btn:disabled { background: var(--surface3); color: var(--muted); cursor: not-allowed; box-shadow: none; }
+.sticky-pay-btn:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,197,24,0.4); }
+.sticky-pay-btn:not(:disabled):active { transform: translateY(1px); box-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+
+/* ── Tooltip ── */
+.seat-tooltip {
+    position: fixed; pointer-events: none; z-index: 9999;
+    background: rgba(17,24,39,0.95); border: 1px solid var(--border);
+    color: var(--text); font-size: 0.75rem; font-weight: 600;
+    padding: 5px 10px; border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    opacity: 0; transition: opacity 0.15s;
     white-space: nowrap;
-}
-
-.sticky-pay-btn:disabled {
-    background: var(--surface3);
-    color: var(--muted);
-    cursor: not-allowed;
-}
-
-.sticky-pay-btn:not(:disabled):hover {
-    background: var(--gold2);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(245,197,24,0.3);
 }
 
 @media (max-width: 576px) {
     .booking-progress { gap: 6px; justify-content: space-between; }
     .booking-progress-step { gap: 5px; font-size: 0.68rem; }
     .booking-progress-line { width: 14px; }
-    .seat { width: 24px; height: 22px; }
-    .aisle { width: 12px; }
-    .seat-legend { gap: 16px; }
+    .seatpage-header { top: 58px; }
+    .seatpage-header .container { padding: 0 14px; }
+    .seatpage-sub { max-width: 220px; line-height: 1.35; }
+    .seat-intro { align-items: flex-start; margin-bottom: 18px; }
+    .seat-intro p { font-size: 0.82rem; }
+    .seatpage-body { padding: 22px 10px 140px; }
+    .seat-matrix-wrap { padding: 20px 10px 18px; border-radius: 16px; }
+    .screen-wrap { margin-bottom: 28px; }
+    .seat-row { gap: 3px; }
+    .row-label { width: 14px; font-size: 0.58rem; }
+    .seats-in-row { gap: 3px; }
+    .seat { width: 24px; height: 22px; border-radius: 5px 5px 3px 3px; }
+    .seat::before { top: -3px; left: 4px; right: 4px; height: 3px; }
+    .seat-number { font-size: 0.46rem; }
+    .aisle { width: 8px; }
+    .seat-legend { gap: 12px; margin-top: 18px; padding-top: 16px; }
+    .legend-item { gap: 5px; font-size: 0.68rem; }
+    .legend-box { width: 16px; height: 14px; }
+    .legend-sep { display: none; }
+    .selection-summary { margin-top: 16px; padding: 12px; }
+    .sticky-bar { padding: 10px 0; }
+    .sticky-bar-inner { gap: 8px; }
+    .sticky-seats { font-size: 0.82rem; }
+    .sticky-detail { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; }
+    .sticky-total { min-width: auto; font-size: 1.1rem; }
+    .sticky-pay-btn { padding: 11px 16px; font-size: 0.82rem; }
 }
 </style>
 
 <script>
-    const price = {{ show.price }};
-    const maxSeats = 8;
-    let selectedIds = [];
-    let selectedLabels = [];
+const price = {{ show.price|tojson }};
+const maxSeats = 8;
+let selectedIds = [];
+let selectedLabels = [];
 
-    function updateSelection(checkbox) {
-        const label = checkbox.closest('label');
-        const seatLabel = label.title;
-        const selectionNote = document.getElementById('seatSelectionNote');
+function updateSelection(checkbox) {
+    const label = checkbox.closest('label');
+    const seatLabel = label.dataset.label;
+    const note = document.getElementById('seatSelectionNote');
 
-        if (checkbox.checked) {
-            if (selectedIds.length >= maxSeats) {
-                checkbox.checked = false;
-                selectionNote.textContent = 'You can book up to ' + maxSeats + ' seats in one booking.';
-                return;
-            }
-            selectionNote.textContent = '';
-            label.classList.add('s-selected');
-            selectedIds.push(checkbox.value);
-            selectedLabels.push(seatLabel);
-        } else {
-            selectionNote.textContent = '';
-            label.classList.remove('s-selected');
-            selectedIds = selectedIds.filter(id => id !== checkbox.value);
-            selectedLabels = selectedLabels.filter(l => l !== seatLabel);
+    if (checkbox.checked) {
+        if (selectedIds.length >= maxSeats) {
+            checkbox.checked = false;
+            note.textContent = 'You can book up to ' + maxSeats + ' seats per booking.';
+            return;
         }
-
-        const count = selectedIds.length;
-        const total = price * count;
-
-        // update sticky bar
-        const bookBtn = document.getElementById('bookBtn');
-        const stickySeats = document.getElementById('stickySeats');
-        const stickyDetail = document.getElementById('stickyDetail');
-        const stickyTotal = document.getElementById('stickyTotal');
-
-        if (count > 0) {
-            stickySeats.textContent = count + ' Ticket' + (count > 1 ? 's' : '') + ' Selected';
-            stickyDetail.textContent = selectedLabels.join(', ');
-            stickyTotal.textContent = '₹' + total.toLocaleString('en-IN');
-            bookBtn.disabled = false;
-        } else {
-            stickySeats.textContent = 'Select seats to continue';
-            stickyDetail.textContent = '';
-            stickyTotal.textContent = '';
-            bookBtn.disabled = true;
-        }
-
-        document.getElementById('seatsNeeded').value = count || 1;
-
-        // waitlist check
-        const totalBooked = document.querySelectorAll('.s-booked').length;
-        const totalSeats = document.querySelectorAll('.seat').length;
-        document.getElementById('waitlistSection').classList.toggle('d-none', totalBooked < totalSeats);
+        note.textContent = '';
+        label.classList.add('s-selected');
+        selectedIds.push(checkbox.value);
+        selectedLabels.push(seatLabel);
+        pulseTotal();
+    } else {
+        note.textContent = '';
+        label.classList.remove('s-selected');
+        selectedIds = selectedIds.filter(id => id !== checkbox.value);
+        selectedLabels = selectedLabels.filter(l => l !== seatLabel);
+        pulseTotal();
     }
+
+    const count = selectedIds.length;
+    const total = price * count;
+
+    const bookBtn = document.getElementById('bookBtn');
+    const stickySeats = document.getElementById('stickySeats');
+    const stickyDetail = document.getElementById('stickyDetail');
+    const stickyTotal = document.getElementById('stickyTotal');
+    const selectionCount = document.getElementById('selectionCount');
+    const selectedSeatList = document.getElementById('selectedSeatList');
+    const clearSeatsBtn = document.getElementById('clearSeatsBtn');
+
+    selectionCount.textContent = count + ' / ' + maxSeats + ' selected';
+
+    if (count > 0) {
+        stickySeats.textContent = count + ' Seat' + (count > 1 ? 's' : '') + ' Selected';
+        stickyDetail.textContent = selectedLabels.join(' · ');
+        stickyTotal.textContent = '₹' + total.toLocaleString('en-IN');
+        bookBtn.disabled = false;
+        clearSeatsBtn.hidden = false;
+        selectedSeatList.replaceChildren(...selectedLabels.map(s => {
+            const chip = document.createElement('span');
+            chip.className = 'selected-seat-chip';
+            chip.textContent = s;
+            return chip;
+        }));
+    } else {
+        stickySeats.textContent = 'Select seats to continue';
+        stickyDetail.textContent = 'Choose seats to see your total';
+        stickyTotal.textContent = '';
+        bookBtn.disabled = true;
+        clearSeatsBtn.hidden = true;
+        selectedSeatList.innerHTML = '<span class="selection-empty">No seats selected yet</span>';
+    }
+
+    document.getElementById('seatsNeeded').value = count || 1;
+
+    const totalBooked = document.querySelectorAll('.s-booked').length;
+    const totalSeats = document.querySelectorAll('.seat').length;
+    document.getElementById('waitlistSection').classList.toggle('d-none', totalBooked < totalSeats);
+}
+
+function pulseTotal() {
+    const el = document.getElementById('stickyTotal');
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+}
+
+document.getElementById('clearSeatsBtn').addEventListener('click', () => {
+    document.querySelectorAll('.seat-input:checked').forEach(cb => {
+        cb.checked = false;
+        updateSelection(cb);
+    });
+});
+
+// Tooltip
+const tooltip = document.getElementById('seatTooltip');
+document.querySelectorAll('.seat.s-available').forEach(seat => {
+    seat.addEventListener('mouseenter', e => {
+        const label = seat.dataset.label;
+        const isSelected = seat.classList.contains('s-selected');
+        tooltip.textContent = isSelected ? label + ' — click to deselect' : label + ' — click to select';
+        tooltip.style.opacity = '1';
+    });
+    seat.addEventListener('mousemove', e => {
+        tooltip.style.left = (e.clientX + 14) + 'px';
+        tooltip.style.top = (e.clientY - 32) + 'px';
+    });
+    seat.addEventListener('mouseleave', () => {
+        tooltip.style.opacity = '0';
+    });
+});
 </script>
+{% endblock %}
+{% block hero %}{% endblock %}
