@@ -11,7 +11,7 @@ class Seat(db.Model):
     show_id = db.Column(db.Integer, db.ForeignKey('shows.id'), nullable=False)
     row = db.Column(db.String(2), nullable=False)
     number = db.Column(db.Integer, nullable=False)
-    category = db.Column(db.String(20), nullable=False, default='classic')  # classic | prime | premium_recliner
+    category = db.Column(db.String(20), nullable=True, default='classic')  # classic | prime | premium_recliner
     is_booked = db.Column(db.Boolean, default=False)
     booking_id = db.Column(db.Integer, db.ForeignKey('bookings.id'), nullable=True)
 

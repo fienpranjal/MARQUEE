@@ -37,7 +37,7 @@ class Show(db.Model):
             return self.price_premium or self.price * 2
         if category == 'prime':
             return self.price_prime or self.price * 1.5
-        return self.price
+        return self.price  # classic or None/unknown
 
     def generate_seats(self):
         from app.models.seat import Seat
